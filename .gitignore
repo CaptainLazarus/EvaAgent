@@ -5,10 +5,20 @@
 # Locally installed analysis tools and generated runs.
 /baseline/.tools/
 /baseline/results/
-/results/
+/results/*
+!/results/README.md
+
+# Local copies of source papers and manuals; keep citations in report/references.bib.
+/references/
+
+# Local API credentials.
+/soclaas.env
 
 # Python and editor artifacts.
 **/__pycache__/
 *.py[cod]
 *~
 .DS_Store
+.aider*
+/aider.env
+/.venv-study/

@@ -4,6 +4,36 @@ The working trees in this directory are intentionally ignored by the outer
 EvaAgent repository. Clone or fetch them from their upstream repositories at
 the exact revisions below.
 
+## Official Frama-C evaluation subjects
+
+The three selected codebases are downloaded together as a sparse checkout of
+the official Frama-C open-source case studies:
+
+- Repository: `https://git.frama-c.com/pub/open-source-case-studies.git`
+- Revision: `4a852abb5661b35ea69d328fcdd50ba8764c6990`
+- Local root: `codebases/frama-c-case-studies/`
+
+| Codebase | Local directory | Eva setup |
+| --- | --- | --- |
+| jsmn (JSON parser) | `frama-c-case-studies/jsmn/` | `.frama-c/GNUmakefile` |
+| mini-gmp (multiple-precision arithmetic) | `frama-c-case-studies/mini-gmp/` | `.frama-c/GNUmakefile` |
+| libmodbus (Modbus library) | `frama-c-case-studies/libmodbus/` | `.frama-c/GNUmakefile` |
+
+Reproduce the checkout from the EvaAgent repository root:
+
+```bash
+git clone --filter=blob:none --sparse https://git.frama-c.com/pub/open-source-case-studies.git codebases/frama-c-case-studies
+git -C codebases/frama-c-case-studies sparse-checkout set jsmn mini-gmp libmodbus
+git -C codebases/frama-c-case-studies checkout --detach 4a852abb5661b35ea69d328fcdd50ba8764c6990
+```
+
+The checkout retains the upstream root files, shared Makefiles, `path.mk`,
+`summary.md`, and each selected project's sources, licenses, and analysis
+harnesses. The Frama-C compiler submodule is not initialized. These are the
+Frama-C-maintained case-study variants; consult the upstream README for source
+modifications and modeling assumptions. Download completion does not establish
+compatibility with EvaAgent's pinned Eva 33.0; analyses have not yet been run.
+
 ## Primary historical subjects
 
 | Local role | Upstream | Revision |

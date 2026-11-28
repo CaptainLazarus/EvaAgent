@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering\small
+\caption{Measured outcomes. Alarms and time are medians; LLM ranges span three trials. Time includes failed attempts. Escalation time is estimated from fixed-run medians. An asterisk marks a policy that retained an earlier result after analysis failure.}
+\label{tab:measured}
+\begin{tabular}{llrrrrr}
+\toprule
+Library & Policy & Runtime alarms & Logical unresolved & Reached statements & Time (s) & Failed analyses \\
+\midrule
+jsmn & Default & 55 & 3 & 1215/1219 & 9.32 & 0 \\
+jsmn & Precision 5 & 28 & 0 & 1099/1219 & 17.74 & 0 \\
+jsmn & Precision 11 & -- & -- & -- & 60.04 & 3 \\
+jsmn & Escalation* & 28 & 0 & 1099/1219 & 87.10 & 1 \\
+jsmn & LLM* & 55 [44, 55] & 3 & 1210/1224 & 442.68 & 3 \\
+mini-gmp & Default & 77 & 13 & 497/626 & 2.83 & 0 \\
+mini-gmp & Precision 5 & -- & -- & -- & 60.05 & 3 \\
+mini-gmp & Precision 11 & -- & -- & -- & 60.05 & 3 \\
+mini-gmp & Escalation* & 77 & 13 & 497/626 & 62.88 & 1 \\
+mini-gmp & LLM & 77 & 13 & 502/631 & 438.61 & 0 \\
+libmodbus & Default & 57 & 4 & 912/1067 & 17.40 & 0 \\
+libmodbus & Precision 5 & -- & -- & -- & 60.05 & 3 \\
+libmodbus & Precision 11 & -- & -- & -- & 60.05 & 3 \\
+libmodbus & Escalation* & 57 & 4 & 912/1067 & 77.45 & 1 \\
+libmodbus & LLM* & 56 [53, 56] & 4 & 921/1076 & 428.31 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table*}

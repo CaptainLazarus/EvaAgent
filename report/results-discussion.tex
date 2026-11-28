@@ -1,0 +1,11 @@
+For jsmn, default Eva reports 55 runtime alarms. The LLM policy finishes with a median of 55 (range 44--55), a 0.0 percent reduction relative to default. Its median workflow time is 442.68 seconds versus 9.32 seconds for default. Precision 5 reports 28 alarms in 17.74 seconds.
+
+For mini-gmp, default Eva reports 77 runtime alarms. The LLM policy finishes with a median of 77 (range 77--77), a 0.0 percent reduction relative to default. Its median workflow time is 438.61 seconds versus 2.83 seconds for default. Precision 5 has no complete result within the resource limit.
+
+For libmodbus, default Eva reports 57 runtime alarms. The LLM policy finishes with a median of 56 (range 53--56), a 1.8 percent reduction relative to default. Its median workflow time is 428.31 seconds versus 17.40 seconds for default. Precision 5 has no complete result within the resource limit.
+
+Across nine LLM trajectories, the policy makes 324 calls and consumes 1,113,472 reported tokens. Parser validation rejects 31 proposed directives; 4 refinement analyses fail or time out. These costs are included even when the policy returns its earlier baseline result.
+
+The LLM improves the median runtime-alarm count over default on 1 of three libraries in this bounded experiment. This measures the implemented conditions-only policy and one model. It does not establish a general benefit of LLMs, independently adjudicated false-positive reduction, or bug retention. Global precision, available context, selection budget and existing harness assumptions all affect the result.
+
+Coverage columns contain Eva's raw statement counts within analyzed functions. Annotation normalization can introduce internal statements, so denominators may differ across policies. These counts are context for the alarm results, not a claim of identical whole-library coverage. No source-level bug ground truth or independent false-positive adjudication is available for these runs.

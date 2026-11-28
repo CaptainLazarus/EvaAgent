@@ -1,0 +1,89 @@
+{
+  "study_id": "official-three-v2",
+  "upstream_revision": "4a852abb5661b35ea69d328fcdd50ba8764c6990",
+  "version_prefix": "33.0",
+  "timeout_seconds": 60,
+  "memory_mb": 2048,
+  "timing_repetitions": 3,
+  "llm_repetitions": 3,
+  "fixed_profiles": {
+    "default": [],
+    "precision5": [
+      "-eva-precision",
+      "5"
+    ],
+    "precision11": [
+      "-eva-precision",
+      "11"
+    ]
+  },
+  "llm": {
+    "model": "x-test-2",
+    "reasoning_effort": "none",
+    "max_rounds": 3,
+    "targets_per_round": 12,
+    "max_calls": 36,
+    "parallel_calls": 4,
+    "max_output_tokens": 4096,
+    "context_radius_lines": 80,
+    "maximum_conditions": 24,
+    "allowed_unroll_amounts": [
+      2,
+      4,
+      8,
+      16,
+      32
+    ]
+  },
+  "subjects": {
+    "jsmn": {
+      "target": "jsmn-main",
+      "sources": [
+        "test/tests.c"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-eva-no-alloc-returns-null"
+      ],
+      "notes": "Official test harness; allocation succeeds as in the upstream Eva configuration. Upstream slevel 300 is omitted from all comparison policies."
+    },
+    "mini-gmp": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-add.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Official addition-test harness includes mini-gmp.c through testutils.c. Full GMP reference operations are modeled by upstream contracts; this is not whole-library verification."
+    },
+    "libmodbus": {
+      "target": "libmodbus-random-client",
+      "sources": [
+        "src/modbus.c",
+        "src/modbus-data.c",
+        "src/modbus-rtu.c",
+        "src/modbus-tcp.c",
+        "tests/random-test-client.c",
+        "@libc/string.c"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_64",
+        "-cpp-extra-args=-include.frama-c/__fc_libc_fixes.h -Isrc -I.",
+        "-eva-no-alloc-returns-null"
+      ],
+      "notes": "Official random-client harness, libc models and upstream in-source annotations retained. Upstream global precision 4 and split-return full are omitted from all comparison policies."
+    }
+  }
+}

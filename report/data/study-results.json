@@ -1,0 +1,530 @@
+{
+  "config": {
+    "study_id": "official-three-v1",
+    "upstream_revision": "4a852abb5661b35ea69d328fcdd50ba8764c6990",
+    "version_prefix": "33.0",
+    "timeout_seconds": 60,
+    "memory_mb": 2048,
+    "timing_repetitions": 3,
+    "llm_repetitions": 3,
+    "fixed_profiles": {
+      "default": [],
+      "precision5": [
+        "-eva-precision",
+        "5"
+      ],
+      "precision11": [
+        "-eva-precision",
+        "11"
+      ]
+    },
+    "llm": {
+      "model": "x-test-2",
+      "reasoning_effort": "low",
+      "max_rounds": 3,
+      "targets_per_round": 12,
+      "max_calls": 36,
+      "parallel_calls": 4,
+      "max_output_tokens": 4096,
+      "context_radius_lines": 80,
+      "maximum_conditions": 24,
+      "allowed_unroll_amounts": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ]
+    },
+    "subjects": {
+      "jsmn": {
+        "target": "jsmn-main",
+        "sources": [
+          "test/tests.c"
+        ],
+        "flags": [
+          "-machdep",
+          "x86_32",
+          "-eva-no-alloc-returns-null"
+        ],
+        "notes": "Official test harness; allocation succeeds as in the upstream Eva configuration. Upstream slevel 300 is omitted from all comparison policies."
+      },
+      "mini-gmp": {
+        "target": "mini-gmp",
+        "sources": [
+          "@libc/stdio.c",
+          "tests/testutils.c",
+          "tests/t-add.c",
+          "tests/hex-random.c",
+          "tests/mini-random.c",
+          ".frama-c/fc_stubs.h"
+        ],
+        "flags": [
+          "-machdep",
+          "x86_32",
+          "-main",
+          "testmain",
+          "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+        ],
+        "notes": "Official addition-test harness includes mini-gmp.c through testutils.c. Full GMP reference operations are modeled by upstream contracts; this is not whole-library verification."
+      },
+      "libmodbus": {
+        "target": "libmodbus-random-client",
+        "sources": [
+          "src/modbus.c",
+          "src/modbus-data.c",
+          "src/modbus-rtu.c",
+          "src/modbus-tcp.c",
+          "tests/random-test-client.c",
+          "@libc/string.c"
+        ],
+        "flags": [
+          "-machdep",
+          "x86_64",
+          "-cpp-extra-args=-include.frama-c/__fc_libc_fixes.h -Isrc -I.",
+          "-eva-no-alloc-returns-null"
+        ],
+        "notes": "Official random-client harness, libc models and upstream in-source annotations retained. Upstream global precision 4 and split-return full are omitted from all comparison policies."
+      }
+    }
+  },
+  "rows": [
+    {
+      "subject": "jsmn",
+      "policy": "default",
+      "trials": 3,
+      "valid_results": 3,
+      "failed_analyses": 0,
+      "alarm_samples": [
+        55,
+        55,
+        55
+      ],
+      "alarms_median": 55,
+      "alarms_min": 55,
+      "alarms_max": 55,
+      "diagnostics_median": 57,
+      "logical_unresolved_median": 3,
+      "wall_seconds_median": 9.3243,
+      "wall_seconds_samples": [
+        11.3954,
+        9.3243,
+        9.3149
+      ],
+      "statements_reached_median": 1215,
+      "statements_total_median": 1219,
+      "peak_rss_mb_median": 229.4375,
+      "timing_kind": "measured analysis wall time; failed attempts included"
+    },
+    {
+      "subject": "jsmn",
+      "policy": "precision5",
+      "trials": 3,
+      "valid_results": 3,
+      "failed_analyses": 0,
+      "alarm_samples": [
+        28,
+        28,
+        28
+      ],
+      "alarms_median": 28,
+      "alarms_min": 28,
+      "alarms_max": 28,
+      "diagnostics_median": 27,
+      "logical_unresolved_median": 0,
+      "wall_seconds_median": 17.7353,
+      "wall_seconds_samples": [
+        17.3259,
+        18.0202,
+        17.7353
+      ],
+      "statements_reached_median": 1099,
+      "statements_total_median": 1219,
+      "peak_rss_mb_median": 300.625,
+      "timing_kind": "measured analysis wall time; failed attempts included"
+    },
+    {
+      "subject": "jsmn",
+      "policy": "precision11",
+      "trials": 3,
+      "valid_results": 0,
+      "failed_analyses": 3,
+      "alarm_samples": [],
+      "alarms_median": null,
+      "alarms_min": null,
+      "alarms_max": null,
+      "diagnostics_median": null,
+      "logical_unresolved_median": null,
+      "wall_seconds_median": 60.0414,
+      "wall_seconds_samples": [
+        60.0406,
+        60.0455,
+        60.0414
+      ],
+      "statements_reached_median": null,
+      "statements_total_median": null,
+      "peak_rss_mb_median": null,
+      "timing_kind": "measured analysis wall time; failed attempts included"
+    },
+    {
+      "subject": "jsmn",
+      "policy": "escalation",
+      "trials": 1,
+      "valid_results": 1,
+      "failed_analyses": 1,
+      "alarm_samples": [
+        28
+      ],
+      "alarms_median": 28,
+      "alarms_min": 28,
+      "alarms_max": 28,
+      "diagnostics_median": 27,
+      "logical_unresolved_median": 0,
+      "wall_seconds_median": 87.101,
+      "wall_seconds_samples": [
+        87.101
+      ],
+      "statements_reached_median": 1099,
+      "statements_total_median": 1219,
+      "peak_rss_mb_median": 300.68359375,
+      "timing_kind": "estimated sum of per-stage timing medians; failed stage included",
+      "stages": [
+        "default",
+        "precision5",
+        "precision11"
+      ]
+    },
+    {
+      "subject": "jsmn",
+      "policy": "llm",
+      "trials": 3,
+      "valid_results": 3,
+      "failed_analyses": 3,
+      "alarm_samples": [
+        55,
+        44,
+        55
+      ],
+      "alarms_median": 55,
+      "alarms_min": 44,
+      "alarms_max": 55,
+      "diagnostics_median": 58,
+      "logical_unresolved_median": 3,
+      "wall_seconds_median": 442.67678156799934,
+      "wall_seconds_samples": [
+        483.4424833249975,
+        442.67678156799934,
+        425.5405877419978
+      ],
+      "statements_reached_median": 1210,
+      "statements_total_median": 1224,
+      "peak_rss_mb_median": 325.3203125,
+      "timing_kind": "measured refinement elapsed time plus default analysis median",
+      "calls": 108,
+      "prompt_tokens": 237036,
+      "completion_tokens": 202754,
+      "total_tokens": 439790,
+      "rejected_actions": 2,
+      "model_errors": 29,
+      "accepted_rounds": 6,
+      "baseline_targets_resolved": [
+        0,
+        12,
+        0
+      ],
+      "new_diagnostics": [
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "subject": "mini-gmp",
+      "policy": "default",
+      "trials": 3,
+      "valid_results": 3,
+      "failed_analyses": 0,
+      "alarm_samples": [
+        77,
+        77,
+        77
+      ],
+      "alarms_median": 77,
+      "alarms_min": 77,
+      "alarms_max": 77,
+      "diagnostics_median": 84,
+      "logical_unresolved_median": 13,
+      "wall_seconds_median": 2.8347,
+      "wall_seconds_samples": [
+        2.8057,
+        2.8602,
+        2.8347
+      ],
+      "statements_reached_median": 497,
+      "statements_total_median": 626,
+      "peak_rss_mb_median": 193.07421875,
+      "timing_kind": "measured analysis wall time; failed attempts included"
+    },
+    {
+      "subject": "mini-gmp",
+      "policy": "precision5",
+      "trials": 3,
+      "valid_results": 0,
+      "failed_analyses": 3,
+      "alarm_samples": [],
+      "alarms_median": null,
+      "alarms_min": null,
+      "alarms_max": null,
+      "diagnostics_median": null,
+      "logical_unresolved_median": null,
+      "wall_seconds_median": 60.0477,
+      "wall_seconds_samples": [
+        60.0546,
+        60.0477,
+        60.0448
+      ],
+      "statements_reached_median": null,
+      "statements_total_median": null,
+      "peak_rss_mb_median": null,
+      "timing_kind": "measured analysis wall time; failed attempts included"
+    },
+    {
+      "subject": "mini-gmp",
+      "policy": "precision11",
+      "trials": 3,
+      "valid_results": 0,
+      "failed_analyses": 3,
+      "alarm_samples": [],
+      "alarms_median": null,
+      "alarms_min": null,
+      "alarms_max": null,
+      "diagnostics_median": null,
+      "logical_unresolved_median": null,
+      "wall_seconds_median": 60.0468,
+      "wall_seconds_samples": [
+        60.0404,
+        60.0468,
+        60.0474
+      ],
+      "statements_reached_median": null,
+      "statements_total_median": null,
+      "peak_rss_mb_median": null,
+      "timing_kind": "measured analysis wall time; failed attempts included"
+    },
+    {
+      "subject": "mini-gmp",
+      "policy": "escalation",
+      "trials": 1,
+      "valid_results": 1,
+      "failed_analyses": 1,
+      "alarm_samples": [
+        77
+      ],
+      "alarms_median": 77,
+      "alarms_min": 77,
+      "alarms_max": 77,
+      "diagnostics_median": 84,
+      "logical_unresolved_median": 13,
+      "wall_seconds_median": 62.8824,
+      "wall_seconds_samples": [
+        62.8824
+      ],
+      "statements_reached_median": 497,
+      "statements_total_median": 626,
+      "peak_rss_mb_median": 193.07421875,
+      "timing_kind": "estimated sum of per-stage timing medians; failed stage included",
+      "stages": [
+        "default",
+        "precision5"
+      ]
+    },
+    {
+      "subject": "mini-gmp",
+      "policy": "llm",
+      "trials": 3,
+      "valid_results": 3,
+      "failed_analyses": 0,
+      "alarm_samples": [
+        77,
+        77,
+        77
+      ],
+      "alarms_median": 77,
+      "alarms_min": 77,
+      "alarms_max": 77,
+      "diagnostics_median": 84,
+      "logical_unresolved_median": 13,
+      "wall_seconds_median": 438.6147720480009,
+      "wall_seconds_samples": [
+        438.6147720480009,
+        396.57287755100026,
+        463.13634492600306
+      ],
+      "statements_reached_median": 502,
+      "statements_total_median": 631,
+      "peak_rss_mb_median": 194.625,
+      "timing_kind": "measured refinement elapsed time plus default analysis median",
+      "calls": 108,
+      "prompt_tokens": 133398,
+      "completion_tokens": 232025,
+      "total_tokens": 365423,
+      "rejected_actions": 16,
+      "model_errors": 31,
+      "accepted_rounds": 9,
+      "baseline_targets_resolved": [
+        0,
+        0,
+        0
+      ],
+      "new_diagnostics": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "subject": "libmodbus",
+      "policy": "default",
+      "trials": 3,
+      "valid_results": 3,
+      "failed_analyses": 0,
+      "alarm_samples": [
+        57,
+        57,
+        57
+      ],
+      "alarms_median": 57,
+      "alarms_min": 57,
+      "alarms_max": 57,
+      "diagnostics_median": 61,
+      "logical_unresolved_median": 4,
+      "wall_seconds_median": 17.4008,
+      "wall_seconds_samples": [
+        18.3198,
+        17.0441,
+        17.4008
+      ],
+      "statements_reached_median": 912,
+      "statements_total_median": 1067,
+      "peak_rss_mb_median": 377.62890625,
+      "timing_kind": "measured analysis wall time; failed attempts included"
+    },
+    {
+      "subject": "libmodbus",
+      "policy": "precision5",
+      "trials": 3,
+      "valid_results": 0,
+      "failed_analyses": 3,
+      "alarm_samples": [],
+      "alarms_median": null,
+      "alarms_min": null,
+      "alarms_max": null,
+      "diagnostics_median": null,
+      "logical_unresolved_median": null,
+      "wall_seconds_median": 60.0539,
+      "wall_seconds_samples": [
+        60.0531,
+        60.054,
+        60.0539
+      ],
+      "statements_reached_median": null,
+      "statements_total_median": null,
+      "peak_rss_mb_median": null,
+      "timing_kind": "measured analysis wall time; failed attempts included"
+    },
+    {
+      "subject": "libmodbus",
+      "policy": "precision11",
+      "trials": 3,
+      "valid_results": 0,
+      "failed_analyses": 3,
+      "alarm_samples": [],
+      "alarms_median": null,
+      "alarms_min": null,
+      "alarms_max": null,
+      "diagnostics_median": null,
+      "logical_unresolved_median": null,
+      "wall_seconds_median": 60.0457,
+      "wall_seconds_samples": [
+        60.046,
+        60.0457,
+        60.0454
+      ],
+      "statements_reached_median": null,
+      "statements_total_median": null,
+      "peak_rss_mb_median": null,
+      "timing_kind": "measured analysis wall time; failed attempts included"
+    },
+    {
+      "subject": "libmodbus",
+      "policy": "escalation",
+      "trials": 1,
+      "valid_results": 1,
+      "failed_analyses": 1,
+      "alarm_samples": [
+        57
+      ],
+      "alarms_median": 57,
+      "alarms_min": 57,
+      "alarms_max": 57,
+      "diagnostics_median": 61,
+      "logical_unresolved_median": 4,
+      "wall_seconds_median": 77.4547,
+      "wall_seconds_samples": [
+        77.4547
+      ],
+      "statements_reached_median": 912,
+      "statements_total_median": 1067,
+      "peak_rss_mb_median": 377.90625,
+      "timing_kind": "estimated sum of per-stage timing medians; failed stage included",
+      "stages": [
+        "default",
+        "precision5"
+      ]
+    },
+    {
+      "subject": "libmodbus",
+      "policy": "llm",
+      "trials": 3,
+      "valid_results": 3,
+      "failed_analyses": 1,
+      "alarm_samples": [
+        56,
+        53,
+        56
+      ],
+      "alarms_median": 56,
+      "alarms_min": 53,
+      "alarms_max": 56,
+      "diagnostics_median": 60,
+      "logical_unresolved_median": 4,
+      "wall_seconds_median": 428.30686397100055,
+      "wall_seconds_samples": [
+        445.75192665400084,
+        340.0341463799965,
+        428.30686397100055
+      ],
+      "statements_reached_median": 921,
+      "statements_total_median": 1076,
+      "peak_rss_mb_median": 463.74609375,
+      "timing_kind": "measured refinement elapsed time plus default analysis median",
+      "calls": 108,
+      "prompt_tokens": 192248,
+      "completion_tokens": 116011,
+      "total_tokens": 308259,
+      "rejected_actions": 13,
+      "model_errors": 7,
+      "accepted_rounds": 8,
+      "baseline_targets_resolved": [
+        1,
+        4,
+        1
+      ],
+      "new_diagnostics": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -8,274 +8,295 @@
 \acmConference[CS6215 Course Project]{CS6215 Individual Course Project}{2026}{NUS}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \usepackage{booktabs}
-\usepackage{amsmath}
-\newcommand{\pending}[1]{\textbf{[Pending: #1]}}
+\newcommand{\authorplaceholder}[1]{\textbf{[#1]}}
 
-\title{An LLM-Guided Eva Workflow for Runtime-Safety Bug Analysis}
-\author{\pending{English name}}
+\title{LLM-Guided Local Precision Refinement for Frama-C/Eva}
+\author{\authorplaceholder{Author name}}
 \affiliation{\institution{National University of Singapore}\country{Singapore}}
-\email{\pending{NUS email}}
-\authornote{NUS student identifier: \pending{identifier}.}
+\email{\authorplaceholder{NUS email}}
+\authornote{NUS student identifier: \authorplaceholder{identifier}.}
 
 \begin{document}
 \begin{abstract}
-Abstract interpretation can identify potential runtime errors in C programs,
-but interpreting alarms and choosing analysis precision require engineering
-effort. This project investigates a workflow in which a large language model
-(LLM) examines Frama-C/Eva feedback and relevant source code, proposes analysis
-configuration changes, and assesses potential bugs. We plan to compare this
-workflow with Eva alone on buggy and fixed revisions from three real-world C
-projects. Configuration and analysis inputs are recorded, and fixing patches
-are withheld from the LLM. The evaluation distinguishes known-bug detection,
-alarm classification, analysis cost, and any separately evaluated repair
-attempts. \pending{Replace planned procedures with the implemented method;
-add measured findings and limitations. No effectiveness claim is made yet.}
+Frama-C/Eva soundly overapproximates program behavior, so an inability to prove
+an operation safe may produce an alarm that a human must inspect. Increasing
+global precision can help, but it may spend resources where they are not
+needed. We study whether a large language model (LLM), given an Eva diagnostic
+and nearby branch and loop conditions, can select sound local Eva directives
+that reduce this review workload without changing executable code, contracts,
+or input assumptions. The implemented harness compares Eva's default
+configuration, precision presets 5 and 11, deterministic preset escalation,
+and bounded LLM-guided refinement on jsmn, mini-gmp, and libmodbus from the
+official Frama-C case-study collection. We measure unresolved runtime alarms,
+logical properties, coverage, and resource cost. Results characterize this
+model and these prepared harnesses; they do not estimate a false-positive rate.
+Across three trials, LLM median alarm counts match default on jsmn and mini-gmp
+and fall from 57 to 56 on libmodbus, at a median workflow cost of about seven
+minutes per library.
 \end{abstract}
-\keywords{abstract interpretation, Frama-C, Eva, large language models, static analysis}
+\keywords{abstract interpretation, Frama-C, Eva, precision refinement, large language models}
 \maketitle
 
 \section{Introduction}
-% Target: 0.75 page, including abstract.
-The task studied here is identifying runtime-safety bugs in C programs.
-\pending{Freeze the supported bug class or classes before selecting subjects.}
-Eva reports potential errors under an analysis environment and configuration.
-An alarm can correspond to a real error or to an overapproximation introduced
-by the analysis. The project asks whether an LLM can use source code and Eva
-feedback to make useful analysis decisions within a limited resource budget.
+Abstract interpretation trades completeness for sound overapproximation. In a
+runtime-safety analyzer, this means a reported alarm may denote a feasible
+error or merely a loss of precision. Reviewing these alarms is work. A globally
+more expensive abstract domain or widening policy may remove some alarms, but
+it also spends resources on program locations unrelated to them.
 
-We distinguish two roles for the LLM: selecting how Eva analyzes the program,
-and interpreting its output within a broader bug-analysis workflow. These roles
-may share a feedback loop, but their effects must be measured separately.
-Our study does not assume that the LLM improves Eva.
+This project asks a narrower question than LLM-based bug finding: can an LLM
+replace a small part of the human configuration effort used to refine an
+abstract interpretation? Given Eva's warning and a conditions-only view of the
+nearby control flow, the model selects from a fixed set of local analysis
+directives. The analyzer remains the source of verification evidence, and the
+model cannot edit executable code or specifications.
 
-The intended contributions are an implemented workflow, a reproducible
-comparison on three real-world projects, and an analysis of successful and
-unsuccessful decisions. \pending{Revise this statement to match delivered artifacts.}
+The contributions are (1) a reproducible refinement harness with a constrained
+action language, (2) comparisons against fixed and feedback-driven non-LLM
+baselines, and (3) reproducible measurements on three real C libraries.
+Failures, unsupported targets, remaining alarms, and costs are retained
+explicitly rather than interpreted as successful verification.
 
-\section{Analysis Task and Baseline}
-% Target: 0.75 page.
-\subsection{Task and scope}
-The input is a pinned C project revision, an entry point or set of analysis
-entry points, explicit environment models and input assumptions, and a resource
-budget. The output is a set of potential runtime-safety errors with locations
-and supporting analysis evidence. \pending{Specify precise alarm categories.}
-Configuration selection is an internal mechanism; its quality is assessed by
-the resulting analysis outcomes and cost.
+\section{Background and Baselines}
+\subsection{Eva and precision}
+Eva computes an overapproximation of reachable C states and emits an alarm when
+it cannot establish the safety of an operation~\cite{eva-manual}. In this study,
+the term \emph{diagnostic} includes both Eva runtime alarms and logical
+properties reported with an unknown or invalid status; these categories are
+retained separately in results. An alarm is not proof that an execution fails,
+and absence of an alarm is interpreted only under the frozen entry point,
+machine model, source, and environment.
 
-\subsection{Eva}
-Eva computes overapproximations of reachable program states using abstract
-interpretation~\cite{eva-manual}. It derives alarms when it cannot establish
-the safety of an operation. An alarm is not itself confirmation of a concrete
-bug; absence of an alarm is interpreted only within the modeled program and
-the completed analysis's guarantees.
+Eva's \texttt{-eva-precision} option is a preset that sets several global
+analysis parameters~\cite{eva-manual}. It does not infer a diagnostic-specific
+directive, and a larger number is not a universal guarantee of a better
+cost--precision result. We use default, 5, and 11 as explicit experimental
+conditions rather than treating one as an oracle. Each condition starts from
+the same official case-study input, including its existing annotations, and
+runs three times. Wall time is summarized by its median while every raw run is
+retained.
 
-\pending{Explain the abstract domains and precision mechanisms actually used,
-in the student's own words. State Eva version, entry points, compiler flags,
-machine model, library specifications, initial configuration, and time/memory limits.}
+\subsection{Non-LLM feed-forward baseline}
+The deterministic policy runs default Eva, continues to precision 5 if any
+diagnostic remains, and continues to precision 11 if one still remains. This is
+feed-forward because an earlier result controls whether the next analysis is
+run, although it does not learn a new configuration. It is a deliberately cheap
+control for the benefit of simply rerunning Eva at increasing global precision.
+More sophisticated systems search or learn analyzer configurations, including
+Parf for Eva parameters~\cite{parf2024}, TAILOR for resource-constrained abstract
+interpreter recipes~\cite{tailor2021}, and Bayesian optimization of adaptive
+analysis policies~\cite{oh2015bayesian}.
 
-\section{LLM-Guided Workflow}
-% Target: 1.5 pages.
-\subsection{Control loop}
-The proposed loop runs Eva, extracts diagnostics and relevant source context,
-and asks the LLM to select an action. Allowed actions are a precision
-configuration change, a request for further available analysis evidence, or
-a bug assessment. Assessments distinguish suspected bug, suspected false
-alarm, and unresolved. These labels are model judgments, not symbolic proofs.
-The process stops when its budget is exhausted or its implemented stopping
-condition is met.
+\section{LLM-Guided Refinement}
+\subsection{Batch control loop}
+The workflow first runs default Eva and orders all diagnostics by file, line,
+and message. Every diagnostic is a target; no warning is selected manually.
+Each round selects at most 12 eligible targets, prioritizing the fewest previous
+attempts and then the stable warning order. The LLM sees the diagnostic, its source
+statement, nearby \texttt{if}, \texttt{switch}, \texttt{for}, and \texttt{while}
+conditions, identifiers and integer constants in those conditions, and the
+target's prior decisions. It does not see enclosing blocks, functions, whole
+files, an AST, a fixing patch, or the fixed revision.
+
+The model returns one JSON action: \texttt{split}, \texttt{dynamic\_split},
+\texttt{split\_cases}, \texttt{loop\_unroll}, \texttt{widen\_hint}, or
+\texttt{stop}. The harness validates candidate identifiers, expressions, and
+unroll bounds. It rejects free-form edits. Valid unique directives from all
+targets are applied together, and Eva is run once on the resulting temporary
+copies. Each proposed directive is first checked by a separate Frama-C parse;
+invalid additions are rejected. This repeats for at most three rounds and
+36 calls per trajectory. Failed analysis batches are rolled back to the last
+complete result, while their resource costs remain charged. All diagnostics
+are reconciled after each complete run, including new and reappearing alarms.
 
 \begin{figure}[t]
 \centering
 \fbox{\parbox{0.90\columnwidth}{\centering
-Pinned source + frozen environment\\
+Frozen source, entry point, assumptions, and checks\\
 $\downarrow$\\
-Eva $\rightarrow$ alarms and analysis facts $\rightarrow$ LLM\\
-$\uparrow$\hspace{2em} configuration proposal\hspace{2em}$\downarrow$\\
-Rerun under budget\hspace{1em}or\hspace{1em}record assessment\\[3pt]
-Optional repair branch: patch a copy, then evaluate separately}}
-\caption{Planned workflow. Replace with the implemented control flow.}
+Default Eva $\rightarrow$ all diagnostics in stable order\\
+$\downarrow$\\
+LLM chooses one validated local directive per target\\
+$\downarrow$\\
+Apply the round's directives to temporary copies $\rightarrow$ rerun Eva\\
+$\circlearrowleft$ at most three rounds}}
+\caption{Implemented conditions-only refinement loop.}
 \label{fig:workflow}
 \end{figure}
 
-\subsection{Action boundaries and implementation}
-During the configuration comparison, source code, input assumptions, entry
-points, and checked error categories remain fixed. Accepted configuration
-changes must preserve the intended analysis coverage; disabling checks or
-restricting inputs is not credited as an improvement in precision.
-Configuration proposals are validated and logged before use.
+The annotations change the analysis input text but not executable C semantics,
+contracts, assertions, or assumed inputs. This boundary matters: adding a
+precondition could make an alarm disappear by redefining the problem, whereas
+a split directive asks Eva to preserve distinctions among states. The design
+is related in spirit to CEGAR's feedback loop~\cite{clarke2000cegar}, but it is
+not CEGAR: Eva alarms are not necessarily counterexamples, and the current
+workflow neither checks counterexample feasibility nor derives a proof-based
+abstraction refinement.
 
-\pending{List allowed flags and annotations, validation rules, context
-selection, model/API snapshot, prompt versions, output schema, available tools,
-history policy, retry rules, and stopping conditions. Include a compact actual
-prompt excerpt and describe the decisions designed by the student.}
-
-\subsection{Optional repair branch}
-If implemented, code changes are applied to a separate copy and assessed
-separately from configuration changes. A disappearing alarm alone does not
-establish repair correctness. \pending{Specify independent regression and
-bug-reproduction checks; otherwise state that repair is outside the evaluation.}
-
-\subsection{Design iterations}
-\pending{Describe important attempted designs and why they changed. Existing
-Linux-function experiments are exploratory pilots, not three independent projects.
-Do not present the configuration loop as implemented until it is implemented.}
+\subsection{Recorded evidence}
+Every run records the exact command, Frama-C version, source hashes and
+snapshots, stdout and stderr, wall time, peak resident memory, parsed alarms,
+and assertion statuses. LLM rounds additionally retain the system and user
+prompts, raw response, validated action, API latency, token usage, and Eva
+outcome. Generated result directories are excluded from Git by default. The
+study evidence passed a source-hash, outcome-consistency and credential scan;
+upstream code is not redistributed as part of the manuscript outputs.
 
 \section{Evaluation Design}
-% Target: 1.25 pages.
 \subsection{Research questions}
 \begin{enumerate}
-\item Does the workflow retain or improve detection of the selected known bugs
-relative to Eva alone?
-\item Does it improve alarm classification, and how often does it dismiss a
-real bug or abstain?
-\item What analysis time, LLM cost, and number of runs do its decisions require?
+\item Does bounded LLM refinement reduce unresolved runtime alarms and logical
+properties compared with default Eva?
+\item How does its final precision compare with fixed global presets and
+preset escalation under a per-analysis resource limit?
+\item What workflow latency, memory, tokens, calls, rejected directives and
+analysis failures accompany these outcomes?
 \end{enumerate}
 
-\subsection{Subjects and ground truth}
-Select three real-world C projects with documented bugs in the chosen class,
-identifiable buggy and fixed revisions, and feasible Eva analysis setups.
-Record selection and exclusion criteria, including setup failures. Multiple
-bugs or functions in one repository do not count as independent codebases.
-For each bug, record the fixing commit, affected operation, trigger conditions,
-and evidence that the analyzed revision contains it.
+\subsection{Subjects and frozen analysis models}
+We use jsmn, mini-gmp and libmodbus from the official Frama-C open-source
+case-study repository~\cite{oscs2026} at revision
+\texttt{4a852abb5661b35ea69d328fcdd50ba8764c6990}. The selected targets are
+\texttt{jsmn-main}, \texttt{mini-gmp} and \texttt{libmodbus-random-client}.
+These are real library implementations packaged with official analysis
+harnesses, rather than newly constructed defect benchmarks.
 
-\begin{table}[t]
-\caption{Subject manifest. All entries await selection and validation.}
-\label{tab:subjects}
-\centering\small
-\begin{tabular}{llll}
-\toprule
-Project & Revision pair & Bug class & Entry/model \\
-\midrule
-TBD A & TBD & TBD & TBD \\
-TBD B & TBD & TBD & TBD \\
-TBD C & TBD & TBD & TBD \\
-\bottomrule
-\end{tabular}
-\end{table}
+The jsmn target runs its JSON parser tests on the 32-bit x86 model. The
+mini-gmp target runs its addition-test entry point \texttt{testmain}, also
+on 32-bit x86; full-GMP reference operations are modeled with the upstream
+contracts. The libmodbus target runs the official random-client harness on
+64-bit x86. As in the official setups, allocation is assumed to succeed for
+jsmn and libmodbus. Existing in-source precision annotations remain identical
+across policies. The case studies' global precision tuning is replaced by the
+policy under comparison. Thus ``default'' means default precision within
+this prepared analysis model.
 
-Buggy/fixed pairs provide ground truth about specific defects, not a complete
-labeling of every alarm. The fixed revision may retain other defects or
-analysis imprecision. A matching alarm must concern the relevant operation
-and error category; proximity to the patch is insufficient.
+\subsection{Protocol and metrics}
+Each Eva process receives a 60-second wall limit and 2048 MiB address-space
+limit. Fixed configurations have three sequential repetitions. The default
+must complete consistently before refinement begins. LLM refinement has three
+independent trajectories per library, each with at most three rounds, 12
+requests per round and 36 requests overall. Up to four API requests execute
+concurrently within a batch; analyzer processes are sequential.
 
-\subsection{Comparison conditions}
-The primary baseline is Eva with a documented, defensible configuration.
-The proposed workflow uses the same analyzed inputs and properties. Include
-a simple preset progression or bounded configuration search if feasible, so
-that improvements are not attributed to language reasoning merely because
-the workflow runs Eva more often. \pending{Freeze comparator and total budgets.}
-Report setup time separately from analysis and end-to-end workflow time.
-Keep fixing patches, issue explanations identifying the answer, and fixed
-revisions outside the agent's accessible workspace. Fixed-revision evaluation
-is performed in a separate run without cross-revision agent memory.
+The requested Soclaas model is \texttt{x-test-2}, with reasoning effort
+\texttt{low} and a 4096-token output limit. The API availability check returned
+\texttt{deepseek-v4.1-flash-1017}; every experimental response records the
+actual returned identifier. No seed or temperature override is supplied. The
+low-effort protocol produced responses that exhausted the output budget during
+reasoning without returning action text. These calls are retained as model
+failures. The protocol was not changed mid-study; a separate reasoning-disabled
+API probe is excluded from the measurements.
 
-\subsection{Metrics and adjudication}
-Report known-bug detection as detected eligible bugs divided by all eligible
-bugs, with numerators and denominators. A bug is eligible only if its behavior
-is represented by the frozen analysis setup; do not exclude a case merely
-because Eva misses it. Show all excluded and unsupported cases separately.
+Raw runtime-alarm counts measure unresolved proof obligations. Unresolved
+assertions and preconditions are separate logical-property counts. We retain
+source/line/message identities to distinguish resolved, remaining and newly
+appearing diagnostics. These are not independently adjudicated false positives;
+this evaluation makes no bug-detection or known-bug-retention claim.
+Coverage is the number of statements reached within analyzed functions, not
+whole-library coverage. Annotation normalization can introduce internal
+statements, so denominators may differ across policies. Missing summaries,
+parser failures and timeouts cannot establish that an alarm was resolved.
 
-Report Eva alarm coverage and the workflow's final reported-bug detection
-separately: the LLM can suppress a true alarm even when Eva detects it.
-An abstention is unresolved, not a correct dismissal. For any precision metric,
-state the adjudicated population and leave unreviewed alarms unclassified.
-Distinguish raw and deduplicated alarm counts, and define deduplication.
-Report wall time, analysis-run count, memory, token use, and API cost or
-service usage; timeout and tool failure are distinct outcomes.
-
-\pending{Specify independent/manual labeling procedure, repeated-run count,
-seeds where supported, and per-project aggregation. An LLM cannot be its own
-sole correctness judge.}
+The fixed timing statistic is the median of three attempts. Failure times are
+shown as consumed time, with no final alarm count for an incomplete analysis.
+Escalation reuses those measurements and sums their medians until no warning
+remains or a stage fails, retaining its last complete result. Its timing is an
+estimate. LLM workflow time is measured refinement elapsed time, including API
+batches and parser checks, plus the default-analysis median. All failed rounds
+are charged. Three repetitions expose observed variability but do not support
+strong statistical generalization.
 
 \section{Results}
-% Target: 1.5 pages. Populate only with traceable measurements.
-\pending{No main-study results are available. Preserve negative outcomes.}
+\input{results-table}
+\input{results-discussion}
 
-\begin{table}[t]
-\caption{Results template; dashes indicate unmeasured values, not zero.}
-\centering\small
-\begin{tabular}{llrrr}
-\toprule
-Project & Method & Bugs found/total & Alarms & Time \\
-\midrule
-A & Eva & --- & --- & --- \\
-A & Workflow & --- & --- & --- \\
-B & Eva & --- & --- & --- \\
-B & Workflow & --- & --- & --- \\
-C & Eva & --- & --- & --- \\
-C & Workflow & --- & --- & --- \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Known-bug detection and alarm classification}
-\pending{Answer RQ1 and RQ2, separating Eva alarms from final LLM assessments;
-include false dismissals, unresolved cases, fixed-revision observations,
-and adjudicated additional findings.}
-\subsection{Cost and configuration decisions}
-\pending{Answer RQ3. Compare against cheap precision controls. Explain which
-changes helped, which wasted runs, and whether equal-budget conclusions differ.}
-\subsection{Representative cases}
-\pending{Show source excerpts, exact original warnings, actions, and outcomes
-for a success, a failure, and an unresolved case where available.}
-
-\section{Discussion and Threats to Validity}
-% Target: 1 page.
-\paragraph{Contamination and leakage.}
-Public code and patches may have appeared in model training. Withholding fixes
-prevents direct experimental leakage but does not remove memorization. Record
-model and fix dates where available; consider recent cases and renamed-code
-sensitivity checks without claiming these establish uncontaminated evaluation.
-Freeze prompts on separate pilot cases before the main evaluation.
-
-\paragraph{Analysis coverage and objective gaming.}
-Incorrect harnesses, narrow input bounds, missing models, disabled checks,
-unreachable code, and failed analyses can make alarm counts misleading.
-Audit assumptions and report coverage evidence and unsupported features.
-Fewer alarms are not sufficient evidence of better bug detection.
-
-\paragraph{Ground truth and repair.}
-Known fixes establish only partial ground truth. Additional alarms require
-adjudication. Passing a reproducer or removing an alarm does not establish
-general repair correctness. Avoid treating all fixed-revision alarms as false.
-
-\paragraph{Fairness, variability, and generalization.}
-Separate model reasoning from benefits due to extra analysis runs. Report
-budget differences and stochastic variation. Three deliberately selected
-projects support a focused study, not broad claims about all C software.
-Report cases rejected because the tool could not analyze them.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/runtime-alarms.pdf}
+\caption{Runtime-alarm comparison. Missing bars indicate incomplete analyses,
+not zero alarms. LLM error bars show the observed range over three trajectories.}
+\end{figure*}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/workflow-time.pdf}
+\caption{Workflow cost, including unsuccessful work. Escalation is estimated
+from fixed-run medians; LLM time includes parser validation and API batches.}
+\end{figure*}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/refinement-progress.pdf}
+\caption{Runtime alarms after each accepted refinement batch in the three
+independent LLM trials. A failed batch is marked and leaves the last complete
+result in force.}
+\end{figure*}
 
 \section{Related Work}
-% Target: 0.75 page.
-PARF adaptively tunes Eva parameters through probabilistic configuration
-search~\cite{parf2024}. Loupe learns loop-unrolling
-heuristics~\cite{loupe2025}. These motivate comparisons against automated
-precision selection rather than only Eva's default settings.
-\emph{Specify What?} supplies Eva outputs to an LLM for ACSL specification
-generation~\cite{specify2024}, a different use of analysis feedback.
-\pending{Discuss Heurix and other directly relevant work after verifying
-details. Explain the implemented method's relationship to prior work without
-claiming that LLM-assisted Eva has never been studied.}
+Automatic precision selection predates this experiment. Learning widening
+thresholds targets a specific precision mechanism~\cite{cha2016thresholds};
+Bayesian optimization learns where to spend sensitivity~\cite{oh2015bayesian};
+TAILOR searches configurations subject to a resource budget~\cite{tailor2021};
+and recent work casts trace partitioning itself as an optimization
+problem~\cite{babu2024trace}. Parf searches Eva's parameter space using analysis
+feedback~\cite{parf2024}, while Loupe learns loop-unrolling
+heuristics~\cite{loupe2025}. These works motivate the non-LLM controls and make
+clear that feedback-driven refinement is not novel by itself.
+
+Recent work also connects LLMs with abstract interpretation. AbsInt-AI explores
+LLM-guided abstract interpretation~\cite{absintai2025}, and LLMAAM derives
+abstract machines using LLMs~\cite{llmaam2025}. \emph{Specify What?} uses
+symbolic analysis including Eva feedback for neural ACSL specification
+synthesis~\cite{specify2024}. Our experiment is narrower: the model chooses
+validated, local Eva directives, and effectiveness is measured as precision
+refinement rather than specification generation or independent bug discovery.
+
+\section{Threats, Limitations, and Future Work}
+The public library implementations and official harnesses may have appeared
+in model training; this study cannot rule out memorization. Lightweight textual
+condition extraction may miss preprocessed or macro-generated control flow. A
+harness covers only selected behaviors, so reachability and statement coverage
+must accompany alarm counts. Existing specifications and stubs are part of the
+frozen model, not independently verified environment guarantees. Three
+selected projects cannot establish broad generality.
+
+The fixed policies and LLM policy do not have identical computational budgets;
+both raw outcomes and costs must therefore be shown. The escalation baseline is
+simple, while Parf-like search would be a stronger future comparator. Future
+experiments can compare condition-only prompts with enclosing blocks, whole
+functions, or AST-derived context; start refinement from precision 5 or 11;
+test additional models; and study repair separately. None of those extensions
+is part of the initial experiment.
 
 \section{Conclusion}
-% Target: 0.25 page, shared with disclosure below.
-\pending{State measured answers to the research questions, practical costs,
-and limitations. A negative or inconclusive comparison is a valid outcome.}
+The implemented artifact isolates a concrete question: whether constrained
+LLM choices can reduce Eva's overapproximation more selectively than fixed
+global presets and a simple feed-forward escalation. It records complete
+outcomes and costs, including failed refinements. Under the tested conditions,
+the LLM policy did not consistently reduce Eva
+runtime alarms. Its median count matched the default on jsmn and mini-gmp and
+fell by one on libmodbus; one of three jsmn trials fell from 55 to 44. The
+precision-5 baseline reached 28 alarms on jsmn, while precision 5 and 11 timed
+out on mini-gmp and libmodbus under the 60-second per-analysis limit. LLM
+trajectories took roughly seven minutes each and consumed 308,000--440,000
+reported tokens. These measurements suggest a narrow, inconsistent benefit
+with substantial cost for this model and these prepared harnesses. They do not
+show an adjudicated false-positive reduction or establish that LLM-guided
+refinement is generally effective.
 
 \section*{AI Usage Statement}
-AI assistance has been used for literature discovery, project discussion,
-baseline scaffolding, and preparation of this report template. The proposed
-analyzer also uses an LLM as an experimental component.
-\pending{Audit and update this disclosure before submission. Identify actual
-AI-assisted implementation, prompts, experiments, analysis, and writing;
-name the student's substantive decisions, reviews, and interventions. Do not
-claim unperformed manual verification.}
+AI assistance was used for literature discovery, project discussion, artifact
+implementation, and drafting. The evaluated decision model was requested as
+Soclaas \texttt{x-test-2}; the provider identified it as
+\texttt{deepseek-v4.1-flash-1017}. The student should review this disclosure,
+describe their substantive contributions, and confirm it matches course policy.
 
 \section*{Artifact Availability}
-\pending{Public repository URL and pinned artifact commit. Include baseline
-dependencies, source revisions, licenses, prompts, models, configurations,
-raw logs, processed results, and reproduction instructions.}
+The report tables and figures are generated by \texttt{experiment/summarize.py}
+from run records in \texttt{results/official-three-v1/}. The frozen study
+configuration, runner snapshot, prompts, model responses, source hashes, and raw
+Eva logs accompany those results. The analyzed upstream revision and
+reproduction commands are recorded in \texttt{codebases/README.md}. The
+repository URL and commit should be added here when the project is published.
 
 % Main text including figures, appendices, and AI disclosure: 6--10 pages.
 % References: at most one additional page. Check the compiled PDF manually.

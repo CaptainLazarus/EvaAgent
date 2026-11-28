@@ -1,0 +1,16 @@
+subject,policy,trials,valid_results,failed_analyses,alarms_median,alarms_min,alarms_max,diagnostics_median,logical_unresolved_median,statements_reached_median,statements_total_median,wall_seconds_median,peak_rss_mb_median,calls,total_tokens,rejected_actions,model_errors,accepted_rounds
+jsmn,default,3,3,0,55,55,55,57,3,1215,1219,9.3243,229.4375,,,,,
+jsmn,precision5,3,3,0,28,28,28,27,0,1099,1219,17.7353,300.625,,,,,
+jsmn,precision11,3,0,3,,,,,,,,60.0414,,,,,,
+jsmn,escalation,1,1,1,28,28,28,27,0,1099,1219,87.101,300.68359375,,,,,
+jsmn,llm,3,3,3,55,44,55,58,3,1210,1224,442.67678156799934,325.3203125,108,439790,2,29,6
+mini-gmp,default,3,3,0,77,77,77,84,13,497,626,2.8347,193.07421875,,,,,
+mini-gmp,precision5,3,0,3,,,,,,,,60.0477,,,,,,
+mini-gmp,precision11,3,0,3,,,,,,,,60.0468,,,,,,
+mini-gmp,escalation,1,1,1,77,77,77,84,13,497,626,62.8824,193.07421875,,,,,
+mini-gmp,llm,3,3,0,77,77,77,84,13,502,631,438.6147720480009,194.625,108,365423,16,31,9
+libmodbus,default,3,3,0,57,57,57,61,4,912,1067,17.4008,377.62890625,,,,,
+libmodbus,precision5,3,0,3,,,,,,,,60.0539,,,,,,
+libmodbus,precision11,3,0,3,,,,,,,,60.0457,,,,,,
+libmodbus,escalation,1,1,1,57,57,57,61,4,912,1067,77.4547,377.90625,,,,,
+libmodbus,llm,3,3,1,56,53,56,60,4,921,1076,428.30686397100055,463.74609375,108,308259,13,7,8

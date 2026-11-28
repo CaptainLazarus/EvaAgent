@@ -1,63 +1,51 @@
-# Report draft
+# Measured study report
 
-`main.tex` is a first-draft scaffold, not a completed report. It uses the
-handout's required `\documentclass[sigconf]{acmart}`. Pending text and tables
-must be replaced with actual implementation details and measurements.
+The evaluation uses jsmn, mini-gmp, and libmodbus from the official Frama-C
+case-study collection. `main.tex` documents the protocol and includes generated
+results. Earlier historical-CVE plans are superseded by this precision study.
 
-## Build
+## Results and charts
 
-Use an existing TeX installation with `acmart` and its dependencies:
+After the study completes, run from the repository root:
 
 ```bash
-cd ~/Projects/CS6215/project/report
+.venv-study/bin/python experiment/summarize.py
+```
+
+Outputs:
+
+- `results.html`: readable results with charts and interpretation;
+- `data/study-results.csv` and `.json`: measurements and frozen configuration;
+- `results-table.tex` and `results-discussion.tex`: generated report sections;
+- `figures/runtime-alarms.*`: unresolved runtime-alarm comparison;
+- `figures/workflow-time.*`: cost comparison, including failures;
+- `figures/llm-trials.*`: each independent LLM trajectory's final result.
+
+Each chart is available as PDF, PNG, and SVG. The generator refuses to publish
+comparisons until every planned LLM trajectory has finished. Raw logs and source
+snapshots are in `results/official-three-v1/`; the reproduction protocol is in
+`experiment/README.md`.
+
+## TeX manuscript
+
+With an existing TeX installation containing `acmart`:
+
+```bash
+cd report
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 ```
 
-Alternatively upload `main.tex` and `references.bib` into an Overleaf project
-using the ACM template. This machine had neither `latexmk` nor `pdflatex`
-when the scaffold was created; no compilation or PDF page count is claimed.
+Author name, NUS email, student identifier, publication URL/commit, and the
+student's final AI disclosure review are marked in the manuscript because
+those details cannot be inferred. The current environment has no `pdflatex` or
+`latexmk`, so the manuscript was not compiled and its final page count is not
+claimed. Generated chart PDFs are ready for TeX inclusion.
 
-## Target length
+## Interpretation
 
-| Content | Approximate pages |
-| --- | ---: |
-| Abstract and introduction | 0.75 |
-| Analysis task and Eva baseline | 0.75 |
-| Proposed workflow and implementation | 1.50 |
-| Evaluation design | 1.25 |
-| Results and case studies | 1.50 |
-| Discussion and threats | 1.00 |
-| Related work | 0.75 |
-| Conclusion, AI disclosure, artifact link | 0.50 |
-| **Target main text** | **8.00** |
-
-The final main text must be 6–10 pages including figures, tables, appendices,
-and AI Usage Statement. References may occupy at most one additional page.
-The scaffold itself is not padded to reach that length. Check final pagination.
-
-## Decisions still open
-
-- Specific runtime-error class(es), three projects, and bug/fix revision pairs.
-- Supported analysis entry points, environment models, and coverage checks.
-- Allowed LLM actions, model, budgets, and stopping conditions.
-- Strength of the Eva baseline and bounded non-LLM tuning comparator.
-- Whether repair is implemented; measure it separately if it is.
-- Alarm matching, deduplication, independent adjudication, and repeat count.
-
-## Experimental boundaries
-
-- Keep bug-fix patches, fixed revisions, and answer-revealing issue text outside
-  the evaluated agent workspace. Also restrict repository history and network
-  access as appropriate; merely hiding one file does not prevent leakage.
-- Freeze prompts after pilot cases. Do not tune them using main-study answers.
-- Freeze source, environment assumptions, entry points, and checked categories
-  for configuration comparisons. Record every accepted action and analysis run.
-- Report final LLM bug detection separately from Eva's raw alarm detection.
-- Count false dismissals explicitly. Keep unresolved and unreviewed alarms
-  distinct from false positives; do not use the LLM as the sole ground truth.
-- Report failures, timeouts, excluded subjects, and total workflow resources.
-- Use fixed revisions to investigate specific alarms, not to label all remaining
-  warnings as false positives. A disappearing warning alone is not a repair proof.
-
-The existing Linux function harnesses are exploratory pilots, not three
-independent real-world codebases. No main-study results are asserted here.
+Alarm count is a workload/precision measure, not an adjudicated false-positive
+rate. The study uses one model and selected entry points in three prepared
+library snapshots. Global and LLM policies have different total budgets; both
+outcomes and costs are reported. A failed analysis never establishes resolution.
+The study does not establish whole-library safety, bug-detection accuracy or
+known-bug retention.
