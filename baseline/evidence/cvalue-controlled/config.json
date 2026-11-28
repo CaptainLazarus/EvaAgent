@@ -1,0 +1,17 @@
+{
+  "version_prefix": "33.0",
+  "timeout_seconds": 30,
+  "memory_mb": 1024,
+  "arguments": ["-eva", "-machdep", "x86_64"],
+  "profiles": {
+    "default": [],
+    "cvalue-controlled": ["-eva-domains", "cvalue", "-eva-slevel", "0", "-eva-auto-loop-unroll", "0"]
+  },
+  "subjects": [
+    {"name": "range_safe", "file": "subjects/range_safe.c", "role": "baseline", "purpose": "Simple assertion that should be established."},
+    {"name": "table_unsplit", "file": "subjects/table_unsplit.c", "role": "baseline", "purpose": "Safe correlated array reads; may expose precision loss."},
+    {"name": "table_split", "file": "subjects/table_split.c", "role": "manual_precision_control", "purpose": "Same task with an existing Eva split directive, not an AI method."},
+    {"name": "assertion_false", "file": "subjects/assertion_false.c", "role": "negative_control", "purpose": "Definitely false assertion; check that failures remain visible."},
+    {"name": "division_alarm", "file": "subjects/division_alarm.c", "role": "negative_control", "purpose": "A possible zero divisor should produce a runtime-error alarm."}
+  ]
+}

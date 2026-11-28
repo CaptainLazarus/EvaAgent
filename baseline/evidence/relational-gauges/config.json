@@ -1,0 +1,42 @@
+{
+  "version_prefix": "33.0",
+  "timeout_seconds": 5,
+  "memory_mb": 1024,
+  "arguments": [
+    "-eva",
+    "-machdep",
+    "x86_64"
+  ],
+  "profiles": {
+    "default": [],
+    "equality": [
+      "-eva-domains",
+      "cvalue,equality"
+    ],
+    "octagon": [
+      "-eva-domains",
+      "cvalue,octagon"
+    ],
+    "gauges": [
+      "-eva-domains",
+      "cvalue,gauges"
+    ],
+    "combined": [
+      "-eva-domains",
+      "cvalue,equality,octagon,gauges"
+    ],
+    "precision11": [
+      "-eva-precision",
+      "11"
+    ]
+  },
+  "support_files": [],
+  "subjects": [
+    {
+      "name": "linux_reciprocal",
+      "file": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/reciprocal/harness.c",
+      "role": "bounded_linux_function",
+      "purpose": "Bound multiplier-generation shifts for a supported, explicitly bounded caller context."
+    }
+  ]
+}

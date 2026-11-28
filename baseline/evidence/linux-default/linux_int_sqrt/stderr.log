@@ -1,0 +1,4 @@
+/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/sqrt_harness.c:2:10: fatal error: extracted/int_sqrt.inc: No such file or directory
+    2 | #include "extracted/int_sqrt.inc"
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~
+compilation terminated.

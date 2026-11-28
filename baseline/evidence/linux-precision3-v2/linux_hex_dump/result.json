@@ -1,0 +1,35 @@
+{
+  "name": "linux_hex_dump",
+  "role": "linux_function_harness",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/hex_dump_harness.c",
+  "source_sha256": "11320b3f45f5c7ed3e6397ef6d1b5a9430e9c940c06aa40bb3e9df9fc7f5c630",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-precision",
+    "3",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/hex_dump_harness.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.4364,
+  "peak_rss_kb": 127428,
+  "assertions": {
+    "valid": 0,
+    "unknown": 2,
+    "invalid": 0,
+    "total": 2
+  },
+  "alarms": 11,
+  "preconditions": {
+    "valid": 13,
+    "unknown": 3,
+    "invalid": 0,
+    "total": 16
+  },
+  "unsupported_diagnostics": 1,
+  "statements_reached": 176,
+  "statements_total": 176
+}

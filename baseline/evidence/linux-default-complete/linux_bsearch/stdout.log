@@ -1,0 +1,10 @@
+[kernel] Parsing bsearch_harness.c (with preprocessing)
+[kernel] extracted/bsearch.inc:11: User Error: 
+  operand of operator '+' with incomplete pointer type 'void const *'
+  9     
+  10    	while (num > 0) {
+  11    		pivot = base + (num >> 1) * size;
+        		        ^^^^
+  12    		result = cmp(key, pivot);
+  13
+[kernel] Frama-C aborted: invalid user input.

@@ -1,0 +1,32 @@
+{
+  "name": "table_unsplit",
+  "role": "baseline",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/subjects/table_unsplit.c",
+  "source_sha256": "548a4a7f4744356c50e1580d547a6f2364f8b99f67c88fa4281bd3c7cac4fa99",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-domains",
+    "cvalue",
+    "-eva-slevel",
+    "0",
+    "-eva-auto-loop-unroll",
+    "0",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/subjects/table_unsplit.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.1932,
+  "peak_rss_kb": 113192,
+  "assertions": {
+    "valid": 0,
+    "unknown": 1,
+    "invalid": 0,
+    "total": 1
+  },
+  "alarms": 0,
+  "statements_reached": 8,
+  "statements_total": 8
+}

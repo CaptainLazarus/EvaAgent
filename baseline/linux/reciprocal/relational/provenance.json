@@ -1,0 +1,18 @@
+{
+  "tag": "v6.12",
+  "commit": "adc218676eef25575469234709c2d87185ca223a",
+  "files": [
+    {
+      "path": "lib/math/reciprocal_div.c",
+      "file": "reciprocal_div.c",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/adc218676eef25575469234709c2d87185ca223a/lib/math/reciprocal_div.c",
+      "sha256": "a0e97e0360905b87dc3d7e7d50fe3c4194404724f34ad45abaa29f62ebfb7e4a"
+    },
+    {
+      "path": "include/linux/reciprocal_div.h",
+      "file": "reciprocal_div.h",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/adc218676eef25575469234709c2d87185ca223a/include/linux/reciprocal_div.h",
+      "sha256": "617d09a170e68e5d427da8ae30860cd9f2f2504ab5265ac5050bea7f61aa6961"
+    }
+  ]
+}

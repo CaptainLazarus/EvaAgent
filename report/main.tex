@@ -1,0 +1,284 @@
+\documentclass[sigconf]{acmart}
+
+% Course report, not an ACM publication. Retain the required sigconf layout.
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\acmDOI{}
+\acmISBN{}
+\acmConference[CS6215 Course Project]{CS6215 Individual Course Project}{2026}{NUS}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\newcommand{\pending}[1]{\textbf{[Pending: #1]}}
+
+\title{An LLM-Guided Eva Workflow for Runtime-Safety Bug Analysis}
+\author{\pending{English name}}
+\affiliation{\institution{National University of Singapore}\country{Singapore}}
+\email{\pending{NUS email}}
+\authornote{NUS student identifier: \pending{identifier}.}
+
+\begin{document}
+\begin{abstract}
+Abstract interpretation can identify potential runtime errors in C programs,
+but interpreting alarms and choosing analysis precision require engineering
+effort. This project investigates a workflow in which a large language model
+(LLM) examines Frama-C/Eva feedback and relevant source code, proposes analysis
+configuration changes, and assesses potential bugs. We plan to compare this
+workflow with Eva alone on buggy and fixed revisions from three real-world C
+projects. Configuration and analysis inputs are recorded, and fixing patches
+are withheld from the LLM. The evaluation distinguishes known-bug detection,
+alarm classification, analysis cost, and any separately evaluated repair
+attempts. \pending{Replace planned procedures with the implemented method;
+add measured findings and limitations. No effectiveness claim is made yet.}
+\end{abstract}
+\keywords{abstract interpretation, Frama-C, Eva, large language models, static analysis}
+\maketitle
+
+\section{Introduction}
+% Target: 0.75 page, including abstract.
+The task studied here is identifying runtime-safety bugs in C programs.
+\pending{Freeze the supported bug class or classes before selecting subjects.}
+Eva reports potential errors under an analysis environment and configuration.
+An alarm can correspond to a real error or to an overapproximation introduced
+by the analysis. The project asks whether an LLM can use source code and Eva
+feedback to make useful analysis decisions within a limited resource budget.
+
+We distinguish two roles for the LLM: selecting how Eva analyzes the program,
+and interpreting its output within a broader bug-analysis workflow. These roles
+may share a feedback loop, but their effects must be measured separately.
+Our study does not assume that the LLM improves Eva.
+
+The intended contributions are an implemented workflow, a reproducible
+comparison on three real-world projects, and an analysis of successful and
+unsuccessful decisions. \pending{Revise this statement to match delivered artifacts.}
+
+\section{Analysis Task and Baseline}
+% Target: 0.75 page.
+\subsection{Task and scope}
+The input is a pinned C project revision, an entry point or set of analysis
+entry points, explicit environment models and input assumptions, and a resource
+budget. The output is a set of potential runtime-safety errors with locations
+and supporting analysis evidence. \pending{Specify precise alarm categories.}
+Configuration selection is an internal mechanism; its quality is assessed by
+the resulting analysis outcomes and cost.
+
+\subsection{Eva}
+Eva computes overapproximations of reachable program states using abstract
+interpretation~\cite{eva-manual}. It derives alarms when it cannot establish
+the safety of an operation. An alarm is not itself confirmation of a concrete
+bug; absence of an alarm is interpreted only within the modeled program and
+the completed analysis's guarantees.
+
+\pending{Explain the abstract domains and precision mechanisms actually used,
+in the student's own words. State Eva version, entry points, compiler flags,
+machine model, library specifications, initial configuration, and time/memory limits.}
+
+\section{LLM-Guided Workflow}
+% Target: 1.5 pages.
+\subsection{Control loop}
+The proposed loop runs Eva, extracts diagnostics and relevant source context,
+and asks the LLM to select an action. Allowed actions are a precision
+configuration change, a request for further available analysis evidence, or
+a bug assessment. Assessments distinguish suspected bug, suspected false
+alarm, and unresolved. These labels are model judgments, not symbolic proofs.
+The process stops when its budget is exhausted or its implemented stopping
+condition is met.
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.90\columnwidth}{\centering
+Pinned source + frozen environment\\
+$\downarrow$\\
+Eva $\rightarrow$ alarms and analysis facts $\rightarrow$ LLM\\
+$\uparrow$\hspace{2em} configuration proposal\hspace{2em}$\downarrow$\\
+Rerun under budget\hspace{1em}or\hspace{1em}record assessment\\[3pt]
+Optional repair branch: patch a copy, then evaluate separately}}
+\caption{Planned workflow. Replace with the implemented control flow.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Action boundaries and implementation}
+During the configuration comparison, source code, input assumptions, entry
+points, and checked error categories remain fixed. Accepted configuration
+changes must preserve the intended analysis coverage; disabling checks or
+restricting inputs is not credited as an improvement in precision.
+Configuration proposals are validated and logged before use.
+
+\pending{List allowed flags and annotations, validation rules, context
+selection, model/API snapshot, prompt versions, output schema, available tools,
+history policy, retry rules, and stopping conditions. Include a compact actual
+prompt excerpt and describe the decisions designed by the student.}
+
+\subsection{Optional repair branch}
+If implemented, code changes are applied to a separate copy and assessed
+separately from configuration changes. A disappearing alarm alone does not
+establish repair correctness. \pending{Specify independent regression and
+bug-reproduction checks; otherwise state that repair is outside the evaluation.}
+
+\subsection{Design iterations}
+\pending{Describe important attempted designs and why they changed. Existing
+Linux-function experiments are exploratory pilots, not three independent projects.
+Do not present the configuration loop as implemented until it is implemented.}
+
+\section{Evaluation Design}
+% Target: 1.25 pages.
+\subsection{Research questions}
+\begin{enumerate}
+\item Does the workflow retain or improve detection of the selected known bugs
+relative to Eva alone?
+\item Does it improve alarm classification, and how often does it dismiss a
+real bug or abstain?
+\item What analysis time, LLM cost, and number of runs do its decisions require?
+\end{enumerate}
+
+\subsection{Subjects and ground truth}
+Select three real-world C projects with documented bugs in the chosen class,
+identifiable buggy and fixed revisions, and feasible Eva analysis setups.
+Record selection and exclusion criteria, including setup failures. Multiple
+bugs or functions in one repository do not count as independent codebases.
+For each bug, record the fixing commit, affected operation, trigger conditions,
+and evidence that the analyzed revision contains it.
+
+\begin{table}[t]
+\caption{Subject manifest. All entries await selection and validation.}
+\label{tab:subjects}
+\centering\small
+\begin{tabular}{llll}
+\toprule
+Project & Revision pair & Bug class & Entry/model \\
+\midrule
+TBD A & TBD & TBD & TBD \\
+TBD B & TBD & TBD & TBD \\
+TBD C & TBD & TBD & TBD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Buggy/fixed pairs provide ground truth about specific defects, not a complete
+labeling of every alarm. The fixed revision may retain other defects or
+analysis imprecision. A matching alarm must concern the relevant operation
+and error category; proximity to the patch is insufficient.
+
+\subsection{Comparison conditions}
+The primary baseline is Eva with a documented, defensible configuration.
+The proposed workflow uses the same analyzed inputs and properties. Include
+a simple preset progression or bounded configuration search if feasible, so
+that improvements are not attributed to language reasoning merely because
+the workflow runs Eva more often. \pending{Freeze comparator and total budgets.}
+Report setup time separately from analysis and end-to-end workflow time.
+Keep fixing patches, issue explanations identifying the answer, and fixed
+revisions outside the agent's accessible workspace. Fixed-revision evaluation
+is performed in a separate run without cross-revision agent memory.
+
+\subsection{Metrics and adjudication}
+Report known-bug detection as detected eligible bugs divided by all eligible
+bugs, with numerators and denominators. A bug is eligible only if its behavior
+is represented by the frozen analysis setup; do not exclude a case merely
+because Eva misses it. Show all excluded and unsupported cases separately.
+
+Report Eva alarm coverage and the workflow's final reported-bug detection
+separately: the LLM can suppress a true alarm even when Eva detects it.
+An abstention is unresolved, not a correct dismissal. For any precision metric,
+state the adjudicated population and leave unreviewed alarms unclassified.
+Distinguish raw and deduplicated alarm counts, and define deduplication.
+Report wall time, analysis-run count, memory, token use, and API cost or
+service usage; timeout and tool failure are distinct outcomes.
+
+\pending{Specify independent/manual labeling procedure, repeated-run count,
+seeds where supported, and per-project aggregation. An LLM cannot be its own
+sole correctness judge.}
+
+\section{Results}
+% Target: 1.5 pages. Populate only with traceable measurements.
+\pending{No main-study results are available. Preserve negative outcomes.}
+
+\begin{table}[t]
+\caption{Results template; dashes indicate unmeasured values, not zero.}
+\centering\small
+\begin{tabular}{llrrr}
+\toprule
+Project & Method & Bugs found/total & Alarms & Time \\
+\midrule
+A & Eva & --- & --- & --- \\
+A & Workflow & --- & --- & --- \\
+B & Eva & --- & --- & --- \\
+B & Workflow & --- & --- & --- \\
+C & Eva & --- & --- & --- \\
+C & Workflow & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Known-bug detection and alarm classification}
+\pending{Answer RQ1 and RQ2, separating Eva alarms from final LLM assessments;
+include false dismissals, unresolved cases, fixed-revision observations,
+and adjudicated additional findings.}
+\subsection{Cost and configuration decisions}
+\pending{Answer RQ3. Compare against cheap precision controls. Explain which
+changes helped, which wasted runs, and whether equal-budget conclusions differ.}
+\subsection{Representative cases}
+\pending{Show source excerpts, exact original warnings, actions, and outcomes
+for a success, a failure, and an unresolved case where available.}
+
+\section{Discussion and Threats to Validity}
+% Target: 1 page.
+\paragraph{Contamination and leakage.}
+Public code and patches may have appeared in model training. Withholding fixes
+prevents direct experimental leakage but does not remove memorization. Record
+model and fix dates where available; consider recent cases and renamed-code
+sensitivity checks without claiming these establish uncontaminated evaluation.
+Freeze prompts on separate pilot cases before the main evaluation.
+
+\paragraph{Analysis coverage and objective gaming.}
+Incorrect harnesses, narrow input bounds, missing models, disabled checks,
+unreachable code, and failed analyses can make alarm counts misleading.
+Audit assumptions and report coverage evidence and unsupported features.
+Fewer alarms are not sufficient evidence of better bug detection.
+
+\paragraph{Ground truth and repair.}
+Known fixes establish only partial ground truth. Additional alarms require
+adjudication. Passing a reproducer or removing an alarm does not establish
+general repair correctness. Avoid treating all fixed-revision alarms as false.
+
+\paragraph{Fairness, variability, and generalization.}
+Separate model reasoning from benefits due to extra analysis runs. Report
+budget differences and stochastic variation. Three deliberately selected
+projects support a focused study, not broad claims about all C software.
+Report cases rejected because the tool could not analyze them.
+
+\section{Related Work}
+% Target: 0.75 page.
+PARF adaptively tunes Eva parameters through probabilistic configuration
+search~\cite{parf2024}. Loupe learns loop-unrolling
+heuristics~\cite{loupe2025}. These motivate comparisons against automated
+precision selection rather than only Eva's default settings.
+\emph{Specify What?} supplies Eva outputs to an LLM for ACSL specification
+generation~\cite{specify2024}, a different use of analysis feedback.
+\pending{Discuss Heurix and other directly relevant work after verifying
+details. Explain the implemented method's relationship to prior work without
+claiming that LLM-assisted Eva has never been studied.}
+
+\section{Conclusion}
+% Target: 0.25 page, shared with disclosure below.
+\pending{State measured answers to the research questions, practical costs,
+and limitations. A negative or inconclusive comparison is a valid outcome.}
+
+\section*{AI Usage Statement}
+AI assistance has been used for literature discovery, project discussion,
+baseline scaffolding, and preparation of this report template. The proposed
+analyzer also uses an LLM as an experimental component.
+\pending{Audit and update this disclosure before submission. Identify actual
+AI-assisted implementation, prompts, experiments, analysis, and writing;
+name the student's substantive decisions, reviews, and interventions. Do not
+claim unperformed manual verification.}
+
+\section*{Artifact Availability}
+\pending{Public repository URL and pinned artifact commit. Include baseline
+dependencies, source revisions, licenses, prompts, models, configurations,
+raw logs, processed results, and reproduction instructions.}
+
+% Main text including figures, appendices, and AI disclosure: 6--10 pages.
+% References: at most one additional page. Check the compiled PDF manually.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\end{document}

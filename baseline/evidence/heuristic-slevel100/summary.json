@@ -1,0 +1,39 @@
+[
+  {
+    "name": "search_no_manual_splits",
+    "role": "builtin_heuristic_probe",
+    "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/search_none.c",
+    "source_sha256": "697c3ab55bdb0d659318d5974786a7c8fb86f067a79e07c05e962beaf1f734b8",
+    "command": [
+      "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+      "-eva",
+      "-machdep",
+      "x86_64",
+      "-eva-split-limit",
+      "256",
+      "-eva-slevel",
+      "100",
+      "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/search_none.c"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "wall_seconds": 0.1941,
+    "peak_rss_kb": 114436,
+    "assertions": {
+      "valid": 1,
+      "unknown": 0,
+      "invalid": 0,
+      "total": 1
+    },
+    "alarms": 0,
+    "preconditions": {
+      "valid": 2,
+      "unknown": 0,
+      "invalid": 0,
+      "total": 2
+    },
+    "unsupported_diagnostics": 0,
+    "statements_reached": 27,
+    "statements_total": 27
+  }
+]

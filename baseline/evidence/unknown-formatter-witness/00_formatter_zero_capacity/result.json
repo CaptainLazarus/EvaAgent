@@ -1,0 +1,33 @@
+{
+  "name": "00_formatter_zero_capacity",
+  "role": "user_subject",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/formatter_zero_capacity.c",
+  "source_sha256": "da150b7aa74944a49809f8b44fd12d6a00290f47c67ce688a3ab7fd75d0fa950",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/formatter_zero_capacity.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.2245,
+  "peak_rss_kb": 116556,
+  "assertions": {
+    "valid": 1,
+    "unknown": 0,
+    "invalid": 1,
+    "total": 2
+  },
+  "alarms": 0,
+  "preconditions": {
+    "valid": 2,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 2
+  },
+  "unsupported_diagnostics": 0,
+  "statements_reached": 33,
+  "statements_total": 171
+}

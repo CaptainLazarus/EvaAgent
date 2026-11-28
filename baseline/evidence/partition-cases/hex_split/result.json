@@ -1,0 +1,35 @@
+{
+  "name": "hex_split",
+  "role": "manual_partition",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/hex_split.c",
+  "source_sha256": "7342018dd1ca4316e5729ca8b558a4ea70afce2db93287e7fa1187bb6fafbadd",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-split-limit",
+    "256",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/hex_split.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.2138,
+  "peak_rss_kb": 115772,
+  "assertions": {
+    "valid": 1,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 1
+  },
+  "alarms": 0,
+  "preconditions": {
+    "valid": 1,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 1
+  },
+  "unsupported_diagnostics": 0,
+  "statements_reached": 9,
+  "statements_total": 9
+}

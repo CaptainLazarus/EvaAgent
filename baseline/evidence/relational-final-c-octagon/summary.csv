@@ -1,0 +1,2 @@
+name,role,status,exit_code,wall_seconds,peak_rss_kb,alarms,valid,unknown,invalid,total,preconditions_unknown,unsupported_diagnostics,statements_reached,statements_total
+c_observed,observational_diagnostics,completed,0,0.2042,115488,0,6,1,0,7,0,0,56,56

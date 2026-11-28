@@ -1,0 +1,54 @@
+{
+  "version_prefix": "33.0",
+  "timeout_seconds": 10,
+  "memory_mb": 1024,
+  "arguments": [
+    "-eva",
+    "-machdep",
+    "x86_64"
+  ],
+  "support_files": [],
+  "profiles": {
+    "default": [],
+    "precision-3": [
+      "-eva-precision",
+      "3"
+    ],
+    "split256": [
+      "-eva-split-limit",
+      "256"
+    ]
+  },
+  "subjects": [
+    {
+      "name": "hex_none",
+      "file": "hex_none.c",
+      "role": "partition_pilot"
+    },
+    {
+      "name": "hex_coarse",
+      "file": "hex_coarse.c",
+      "role": "partition_pilot"
+    },
+    {
+      "name": "hex_ranges",
+      "file": "hex_ranges.c",
+      "role": "partition_pilot"
+    },
+    {
+      "name": "hex_nibble",
+      "file": "hex_nibble.c",
+      "role": "partition_pilot"
+    },
+    {
+      "name": "hex_half",
+      "file": "hex_half.c",
+      "role": "partition_pilot"
+    },
+    {
+      "name": "hex_all",
+      "file": "hex_all.c",
+      "role": "partition_pilot"
+    }
+  ]
+}

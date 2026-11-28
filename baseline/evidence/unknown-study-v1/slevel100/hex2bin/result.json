@@ -1,0 +1,35 @@
+{
+  "name": "hex2bin",
+  "role": "observational_unknown_study",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/hex2bin_harness.c",
+  "source_sha256": "1efbbdaa62f81f33d855148f614a8328ae72ea734b93d4d9a62f80720b16de4f",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-slevel",
+    "100",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/hex2bin_harness.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.233,
+  "peak_rss_kb": 115456,
+  "assertions": {
+    "valid": 1,
+    "unknown": 1,
+    "invalid": 0,
+    "total": 2
+  },
+  "alarms": 2,
+  "preconditions": {
+    "valid": 2,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 2
+  },
+  "unsupported_diagnostics": 0,
+  "statements_reached": 47,
+  "statements_total": 47
+}

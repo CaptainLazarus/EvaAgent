@@ -1,0 +1,35 @@
+{
+  "name": "formatter_split",
+  "role": "manual_partition",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/formatter_split.c",
+  "source_sha256": "c99977371864e858aa7c1513ca341c59a908aae02fb9f71883bd523b1201b5b2",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-split-limit",
+    "256",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/formatter_split.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.3557,
+  "peak_rss_kb": 124572,
+  "assertions": {
+    "valid": 1,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 1
+  },
+  "alarms": 14,
+  "preconditions": {
+    "valid": 13,
+    "unknown": 3,
+    "invalid": 0,
+    "total": 16
+  },
+  "unsupported_diagnostics": 1,
+  "statements_reached": 175,
+  "statements_total": 176
+}

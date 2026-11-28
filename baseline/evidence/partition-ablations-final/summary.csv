@@ -1,0 +1,4 @@
+name,role,status,exit_code,wall_seconds,peak_rss_kb,alarms,valid,unknown,invalid,total,preconditions_unknown,unsupported_diagnostics,statements_reached,statements_total
+hex_late,ablation,completed,0,0.2131,115856,0,0,1,0,1,0,0,9,9
+search_count_only,ablation,completed,0,0.2736,118868,1,0,1,0,1,0,0,28,28
+search_loop_only,ablation,completed,0,0.2249,116200,1,0,1,0,1,0,0,28,28

@@ -1,0 +1,32 @@
+{
+  "repository": "https://github.com/torvalds/linux",
+  "tag": "v6.12",
+  "commit": "adc218676eef25575469234709c2d87185ca223a",
+  "files": [
+    {
+      "path": "lib/math/int_sqrt.c",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/adc218676eef25575469234709c2d87185ca223a/lib/math/int_sqrt.c",
+      "sha256": "a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846"
+    },
+    {
+      "path": "include/linux/bsearch.h",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/adc218676eef25575469234709c2d87185ca223a/include/linux/bsearch.h",
+      "sha256": "3923d8b820f5fa5049739d538b5ec0b651ba178fff0c2a1578c1b5052d74ace4"
+    },
+    {
+      "path": "lib/hexdump.c",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/adc218676eef25575469234709c2d87185ca223a/lib/hexdump.c",
+      "sha256": "140a2d3793e01a5a80f6b8e23b24256a5072ab4edf0e69796944d61cb65baa87"
+    },
+    {
+      "path": "COPYING",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/adc218676eef25575469234709c2d87185ca223a/COPYING",
+      "sha256": "fb5a425bd3b3cd6071a3a9aff9909a859e7c1158d54d32e07658398cd67eb6a0"
+    },
+    {
+      "path": "LICENSES/preferred/GPL-2.0",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/adc218676eef25575469234709c2d87185ca223a/LICENSES/preferred/GPL-2.0",
+      "sha256": "f6b78c087c3ebdf0f3c13415070dd480a3f35d8fc76f3d02180a407c1c812f79"
+    }
+  ]
+}

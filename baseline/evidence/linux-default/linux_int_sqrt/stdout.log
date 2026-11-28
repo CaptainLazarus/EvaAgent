@@ -1,0 +1,7 @@
+[kernel] Parsing sqrt_harness.c (with preprocessing)
+[kernel] User Error: failed to run: gcc -E -C -I. -I/tmp/__fc_machdep0585c1.dir -I/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/share/frama-c/share/libc -U__STDC_IEC_559_COMPLEX__ -U__STDC_IEC_60559_COMPLEX__ -U__STDC_ISO_10646__ -U__STDC_UTF16__ -U__STDC_UTF32__ -D__FRAMAC__ -dD -nostdinc -undef -imacros __fc_builtin_macros.h -std=c11 -Wno-builtin-macro-redefined -Wno-unknown-warning-option '/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/sqrt_harness.c' -o '/tmp/sqrt_harness.cf04444.i'
+  (PWD: /home/captainlazarus/Projects/CS6215/project/eva-baseline/linux)
+  this is possibly due to missing preprocessor flags;
+  consider options -cpp-extra-args, -compilation-db or -cpp-command.
+  See chapter "Preparing the Sources" in the Frama-C user manual for more details.
+[kernel] Frama-C aborted: invalid user input.

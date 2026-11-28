@@ -1,0 +1,35 @@
+{
+  "name": "sqrt",
+  "role": "observational_unknown_study",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/sqrt_harness.c",
+  "source_sha256": "ddcd8cf9ce74330eeed2edae83de14516801c70bf0bd9f5afad5f3279f2298ad",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-precision",
+    "5",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/sqrt_harness.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.2943,
+  "peak_rss_kb": 121332,
+  "assertions": {
+    "valid": 0,
+    "unknown": 1,
+    "invalid": 0,
+    "total": 1
+  },
+  "alarms": 0,
+  "preconditions": {
+    "valid": 1,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 1
+  },
+  "unsupported_diagnostics": 0,
+  "statements_reached": 34,
+  "statements_total": 34
+}

@@ -1,0 +1,4 @@
+/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/bsearch_harness.c:2:10: fatal error: extracted/bsearch.inc: No such file or directory
+    2 | #include "extracted/bsearch.inc"
+      |          ^~~~~~~~~~~~~~~~~~~~~~~
+compilation terminated.

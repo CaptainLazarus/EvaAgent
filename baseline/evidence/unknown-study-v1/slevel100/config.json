@@ -1,0 +1,66 @@
+{
+  "version_prefix": "33.0",
+  "timeout_seconds": 5,
+  "memory_mb": 1024,
+  "arguments": [
+    "-eva",
+    "-machdep",
+    "x86_64"
+  ],
+  "profiles": {
+    "default": [],
+    "precision5": [
+      "-eva-precision",
+      "5"
+    ],
+    "slevel100": [
+      "-eva-slevel",
+      "100"
+    ],
+    "relational": [
+      "-eva-domains",
+      "cvalue,equality,octagon,gauges",
+      "-eva-octagon-through-calls",
+      "-eva-equality-through-calls=all"
+    ],
+    "bitwise": [
+      "-eva-domains",
+      "cvalue,bitwise"
+    ],
+    "subdivide8": [
+      "-eva-subdivide-non-linear",
+      "8"
+    ]
+  },
+  "support_files": [
+    "inputs/**/*",
+    "input-manifest.json"
+  ],
+  "subjects": [
+    {
+      "name": "sqrt",
+      "file": "inputs/linux/sqrt_harness.c",
+      "role": "observational_unknown_study"
+    },
+    {
+      "name": "search",
+      "file": "inputs/linux/bsearch_harness.c",
+      "role": "observational_unknown_study"
+    },
+    {
+      "name": "hex2bin",
+      "file": "inputs/linux/hex2bin_harness.c",
+      "role": "observational_unknown_study"
+    },
+    {
+      "name": "formatter",
+      "file": "inputs/linux/hex_dump_harness.c",
+      "role": "observational_unknown_study"
+    },
+    {
+      "name": "reciprocal",
+      "file": "inputs/linux/reciprocal/harness.c",
+      "role": "observational_unknown_study"
+    }
+  ]
+}

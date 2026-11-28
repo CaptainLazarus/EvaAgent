@@ -1,0 +1,4 @@
+/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/hex2bin_harness.c:2:10: fatal error: extracted/hex2bin.inc: No such file or directory
+    2 | #include "extracted/hex2bin.inc"
+      |          ^~~~~~~~~~~~~~~~~~~~~~~
+compilation terminated.

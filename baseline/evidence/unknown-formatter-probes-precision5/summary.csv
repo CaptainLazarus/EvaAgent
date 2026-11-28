@@ -1,0 +1,4 @@
+name,role,status,exit_code,wall_seconds,peak_rss_kb,alarms,valid,unknown,invalid,total,preconditions_unknown,unsupported_diagnostics,statements_reached,statements_total
+formatter_corrected,restricted_context_diagnostic,completed,0,0.9322,146036,11,0,2,0,2,3,1,176,176
+formatter_byte_context,restricted_context_diagnostic,completed,0,0.417,128696,2,1,1,0,2,0,0,100,175
+formatter_word_context,restricted_context_diagnostic,completed,0,0.4663,128796,5,1,1,0,2,1,1,93,171

@@ -1,0 +1,134 @@
+[
+  {
+    "file": "compat.h",
+    "original_sha256": "4c5ac963023d493a3ea57ebf6255da4b0d4f722402c846b59cfffaf3cd3e7ac4",
+    "snapshot_sha256": "4c5ac963023d493a3ea57ebf6255da4b0d4f722402c846b59cfffaf3cd3e7ac4",
+    "change": null
+  },
+  {
+    "file": "provenance.json",
+    "original_sha256": "05658259dcbbf3fb6594442ea4af719b3e8b7677483e83c9142be6c7be326fef",
+    "snapshot_sha256": "05658259dcbbf3fb6594442ea4af719b3e8b7677483e83c9142be6c7be326fef",
+    "change": null
+  },
+  {
+    "file": "sqrt_harness.c",
+    "original_sha256": "3a0038ca3133e912b64fa7ff8f08e6765859d75c574e8bd5aa1ac6e9565165b4",
+    "snapshot_sha256": "ddcd8cf9ce74330eeed2edae83de14516801c70bf0bd9f5afad5f3279f2298ad",
+    "change": "assert annotations changed to observational check"
+  },
+  {
+    "file": "bsearch_harness.c",
+    "original_sha256": "25426e276908c2d7aef03f04289d9e77f3f125d7db46baa1da19353e7b1de544",
+    "snapshot_sha256": "9115ac13cbbe3929c77210464870e2848f640186b3269a8d694f7ce22992a832",
+    "change": "assert annotations changed to observational check"
+  },
+  {
+    "file": "hex2bin_harness.c",
+    "original_sha256": "8702a429a6c071eb60bc3b178ef31e45e656f3f6503e2e6c650e20c0c5984c02",
+    "snapshot_sha256": "1efbbdaa62f81f33d855148f614a8328ae72ea734b93d4d9a62f80720b16de4f",
+    "change": "assert annotations changed to observational check"
+  },
+  {
+    "file": "hex_dump_harness.c",
+    "original_sha256": "11320b3f45f5c7ed3e6397ef6d1b5a9430e9c940c06aa40bb3e9df9fc7f5c630",
+    "snapshot_sha256": "046c378838b73d012628d6fe1164062b9f91028ce840a9760d865bcb2c0b602c",
+    "change": "assert annotations changed to observational check"
+  },
+  {
+    "file": "reciprocal/harness.c",
+    "original_sha256": "9abccf1b76fce549a9531c2c3d4b5305e7ba34f0b218adc758053a83ebcd46c4",
+    "snapshot_sha256": "9abccf1b76fce549a9531c2c3d4b5305e7ba34f0b218adc758053a83ebcd46c4",
+    "change": "assert annotations changed to observational check"
+  },
+  {
+    "file": "extracted/int_sqrt.inc",
+    "original_sha256": "3fdc675ee0f8971fae3deb5bd2d491b61942a8ed00206473a0399a1679b14b91",
+    "snapshot_sha256": "3fdc675ee0f8971fae3deb5bd2d491b61942a8ed00206473a0399a1679b14b91",
+    "change": null
+  },
+  {
+    "file": "extracted/bsearch.inc",
+    "original_sha256": "5fc4e59a09c6c2354115f0483da2c4b666d808470716c78e6f5c99a91829ac76",
+    "snapshot_sha256": "5fc4e59a09c6c2354115f0483da2c4b666d808470716c78e6f5c99a91829ac76",
+    "change": null
+  },
+  {
+    "file": "extracted/hex2bin.inc",
+    "original_sha256": "4f5bef7a82a3c88c8387dc644a5b55bfd86c318d472cb0f6378ea0e7847eeb9b",
+    "snapshot_sha256": "4f5bef7a82a3c88c8387dc644a5b55bfd86c318d472cb0f6378ea0e7847eeb9b",
+    "change": null
+  },
+  {
+    "file": "extracted/hex_dump.inc",
+    "original_sha256": "7c78812c62143bd6abca36cbd42989dd543ef23727341e4f6d08d9678f5fc15d",
+    "snapshot_sha256": "7c78812c62143bd6abca36cbd42989dd543ef23727341e4f6d08d9678f5fc15d",
+    "change": null
+  },
+  {
+    "file": "reciprocal/compat.h",
+    "original_sha256": "3149b37c2b6047e6f1711bc2400227a497892caf36049e4a143834166e56476c",
+    "snapshot_sha256": "3149b37c2b6047e6f1711bc2400227a497892caf36049e4a143834166e56476c",
+    "change": null
+  },
+  {
+    "file": "reciprocal/kernel_helpers.h",
+    "original_sha256": "4c5ac963023d493a3ea57ebf6255da4b0d4f722402c846b59cfffaf3cd3e7ac4",
+    "snapshot_sha256": "4c5ac963023d493a3ea57ebf6255da4b0d4f722402c846b59cfffaf3cd3e7ac4",
+    "change": null
+  },
+  {
+    "file": "reciprocal/kernel.inc",
+    "original_sha256": "57b57f757ce73ae0963b782641a19f7dcc657fc0c65644c4f88dce50bffd742b",
+    "snapshot_sha256": "57b57f757ce73ae0963b782641a19f7dcc657fc0c65644c4f88dce50bffd742b",
+    "change": null
+  },
+  {
+    "file": "reciprocal/provenance.json",
+    "original_sha256": "b9330b2b6e499efeb568a83268eaba9575a5c7b2593647f3e7753335ea52592b",
+    "snapshot_sha256": "b9330b2b6e499efeb568a83268eaba9575a5c7b2593647f3e7753335ea52592b",
+    "change": null
+  },
+  {
+    "file": "reciprocal/reciprocal_div.c",
+    "original_sha256": "a0e97e0360905b87dc3d7e7d50fe3c4194404724f34ad45abaa29f62ebfb7e4a",
+    "snapshot_sha256": "a0e97e0360905b87dc3d7e7d50fe3c4194404724f34ad45abaa29f62ebfb7e4a",
+    "change": null
+  },
+  {
+    "file": "reciprocal/reciprocal_div.h",
+    "original_sha256": "617d09a170e68e5d427da8ae30860cd9f2f2504ab5265ac5050bea7f61aa6961",
+    "snapshot_sha256": "617d09a170e68e5d427da8ae30860cd9f2f2504ab5265ac5050bea7f61aa6961",
+    "change": null
+  },
+  {
+    "file": "vendor/COPYING",
+    "original_sha256": "fb5a425bd3b3cd6071a3a9aff9909a859e7c1158d54d32e07658398cd67eb6a0",
+    "snapshot_sha256": "fb5a425bd3b3cd6071a3a9aff9909a859e7c1158d54d32e07658398cd67eb6a0",
+    "change": null
+  },
+  {
+    "file": "vendor/lib/hexdump.c",
+    "original_sha256": "140a2d3793e01a5a80f6b8e23b24256a5072ab4edf0e69796944d61cb65baa87",
+    "snapshot_sha256": "140a2d3793e01a5a80f6b8e23b24256a5072ab4edf0e69796944d61cb65baa87",
+    "change": null
+  },
+  {
+    "file": "vendor/LICENSES/preferred/GPL-2.0",
+    "original_sha256": "f6b78c087c3ebdf0f3c13415070dd480a3f35d8fc76f3d02180a407c1c812f79",
+    "snapshot_sha256": "f6b78c087c3ebdf0f3c13415070dd480a3f35d8fc76f3d02180a407c1c812f79",
+    "change": null
+  },
+  {
+    "file": "vendor/include/linux/bsearch.h",
+    "original_sha256": "3923d8b820f5fa5049739d538b5ec0b651ba178fff0c2a1578c1b5052d74ace4",
+    "snapshot_sha256": "3923d8b820f5fa5049739d538b5ec0b651ba178fff0c2a1578c1b5052d74ace4",
+    "change": null
+  },
+  {
+    "file": "vendor/lib/math/int_sqrt.c",
+    "original_sha256": "a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846",
+    "snapshot_sha256": "a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846",
+    "change": null
+  }
+]

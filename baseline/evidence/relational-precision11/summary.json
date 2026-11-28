@@ -1,0 +1,37 @@
+[
+  {
+    "name": "linux_reciprocal",
+    "role": "bounded_linux_function",
+    "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/reciprocal/harness.c",
+    "source_sha256": "9abccf1b76fce549a9531c2c3d4b5305e7ba34f0b218adc758053a83ebcd46c4",
+    "command": [
+      "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+      "-eva",
+      "-machdep",
+      "x86_64",
+      "-eva-precision",
+      "11",
+      "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/reciprocal/harness.c"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "wall_seconds": 0.2943,
+    "peak_rss_kb": 122512,
+    "assertions": {
+      "valid": 2,
+      "unknown": 1,
+      "invalid": 0,
+      "total": 3
+    },
+    "alarms": 0,
+    "preconditions": {
+      "valid": 2,
+      "unknown": 0,
+      "invalid": 0,
+      "total": 2
+    },
+    "unsupported_diagnostics": 0,
+    "statements_reached": 47,
+    "statements_total": 47
+  }
+]

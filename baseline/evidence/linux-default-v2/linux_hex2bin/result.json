@@ -1,0 +1,33 @@
+{
+  "name": "linux_hex2bin",
+  "role": "linux_function_harness",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/hex2bin_harness.c",
+  "source_sha256": "8702a429a6c071eb60bc3b178ef31e45e656f3f6503e2e6c650e20c0c5984c02",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/hex2bin_harness.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.1938,
+  "peak_rss_kb": 114816,
+  "assertions": {
+    "valid": 1,
+    "unknown": 1,
+    "invalid": 0,
+    "total": 2
+  },
+  "alarms": 4,
+  "preconditions": {
+    "valid": 2,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 2
+  },
+  "unsupported_diagnostics": 0,
+  "statements_reached": 47,
+  "statements_total": 47
+}

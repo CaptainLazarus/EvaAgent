@@ -1,0 +1,26 @@
+{
+  "name": "assertion_false",
+  "role": "negative_control",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/subjects/assertion_false.c",
+  "source_sha256": "ae56f43110d0b1b5f678606dd09410d4af3714d4593c70eb8cb9a80270c2842f",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/subjects/assertion_false.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.1739,
+  "peak_rss_kb": 112304,
+  "assertions": {
+    "valid": 0,
+    "unknown": 0,
+    "invalid": 1,
+    "total": 1
+  },
+  "alarms": 0,
+  "statements_reached": 2,
+  "statements_total": 4
+}

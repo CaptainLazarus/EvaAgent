@@ -1,0 +1,44 @@
+[
+  {
+    "output": "int_sqrt.inc",
+    "source": "lib/math/int_sqrt.c",
+    "function": "unsigned long int_sqrt",
+    "start_line": 20,
+    "end_line": 40,
+    "adaptations": []
+  },
+  {
+    "output": "bsearch.inc",
+    "source": "include/linux/bsearch.h",
+    "function": "void *__inline_bsearch",
+    "start_line": 8,
+    "end_line": 28,
+    "adaptations": [
+      "Cast base to const char * for GNU void-pointer byte arithmetic."
+    ]
+  },
+  {
+    "output": "hex2bin.inc",
+    "source": "lib/hexdump.c",
+    "function": "int hex_to_bin",
+    "start_line": 46,
+    "end_line": 52,
+    "adaptations": []
+  },
+  {
+    "output": "hex2bin.inc",
+    "source": "lib/hexdump.c",
+    "function": "int hex2bin",
+    "start_line": 63,
+    "end_line": 78,
+    "adaptations": []
+  },
+  {
+    "output": "hex_dump.inc",
+    "source": "lib/hexdump.c",
+    "function": "int hex_dump_to_buffer",
+    "start_line": 127,
+    "end_line": 226,
+    "adaptations": []
+  }
+]

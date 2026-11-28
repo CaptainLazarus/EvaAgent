@@ -1,0 +1,33 @@
+{
+  "name": "formatter_byte_context",
+  "role": "restricted_context_diagnostic",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/formatter_byte_context.c",
+  "source_sha256": "69b1778df7b7af9e664b0c44b53779757d53abeea60222a07ffaebac1221669f",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/formatter_byte_context.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.2335,
+  "peak_rss_kb": 117576,
+  "assertions": {
+    "valid": 1,
+    "unknown": 1,
+    "invalid": 0,
+    "total": 2
+  },
+  "alarms": 4,
+  "preconditions": {
+    "valid": 2,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 2
+  },
+  "unsupported_diagnostics": 0,
+  "statements_reached": 105,
+  "statements_total": 175
+}

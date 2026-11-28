@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/home/captainlazarus/Projects/eva-agent/baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-cpp-extra-args=-I/home/captainlazarus/Projects/eva-agent/subjects/libpng/include -I/home/captainlazarus/Projects/eva-agent/codebases/libpng",
+    "/home/captainlazarus/Projects/eva-agent/subjects/libpng/smoke.c",
+    "/home/captainlazarus/Projects/eva-agent/codebases/libpng/pngget.c"
+  ],
+  "cwd": "/home/captainlazarus/Projects/eva-agent",
+  "timeout_seconds": 15,
+  "memory_mb": 1024,
+  "returncode": 0,
+  "wall_seconds": 0.5910753468051553
+}

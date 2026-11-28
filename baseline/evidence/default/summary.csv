@@ -1,0 +1,6 @@
+name,role,status,exit_code,wall_seconds,peak_rss_kb,alarms,valid,unknown,invalid,total,statements_reached,statements_total
+range_safe,baseline,completed,0,0.1838,114324,0,1,0,0,1,5,5
+table_unsplit,baseline,completed,0,0.1827,114144,0,0,1,0,1,8,8
+table_split,manual_precision_control,completed,0,0.1829,113872,0,1,0,0,1,10,10
+assertion_false,negative_control,completed,0,0.1739,112304,0,0,0,1,1,2,4
+division_alarm,negative_control,completed,0,0.1935,113756,1,0,0,0,0,3,3

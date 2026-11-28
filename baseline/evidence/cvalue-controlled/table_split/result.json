@@ -1,0 +1,32 @@
+{
+  "name": "table_split",
+  "role": "manual_precision_control",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/subjects/table_split.c",
+  "source_sha256": "2947d9d9db3ffaeeee42760b74f571ebd089b9d0ed98cc5a416413116241568a",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-domains",
+    "cvalue",
+    "-eva-slevel",
+    "0",
+    "-eva-auto-loop-unroll",
+    "0",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/subjects/table_split.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.1932,
+  "peak_rss_kb": 113836,
+  "assertions": {
+    "valid": 1,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 1
+  },
+  "alarms": 0,
+  "statements_reached": 10,
+  "statements_total": 10
+}

@@ -1,0 +1,35 @@
+{
+  "name": "formatter",
+  "role": "observational_unknown_study",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/hex_dump_harness.c",
+  "source_sha256": "046c378838b73d012628d6fe1164062b9f91028ce840a9760d865bcb2c0b602c",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-domains",
+    "cvalue,bitwise",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/hex_dump_harness.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.2852,
+  "peak_rss_kb": 118852,
+  "assertions": {
+    "valid": 0,
+    "unknown": 2,
+    "invalid": 0,
+    "total": 2
+  },
+  "alarms": 17,
+  "preconditions": {
+    "valid": 13,
+    "unknown": 3,
+    "invalid": 0,
+    "total": 16
+  },
+  "unsupported_diagnostics": 1,
+  "statements_reached": 176,
+  "statements_total": 176
+}

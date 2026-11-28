@@ -1,0 +1,35 @@
+{
+  "name": "hex_late",
+  "role": "ablation",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/hex_late.c",
+  "source_sha256": "2ba06b0821f4ce484f08182211418687a65d25f74a73e5cd8b09d62081090126",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-split-limit",
+    "256",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/hex_late.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.2131,
+  "peak_rss_kb": 115856,
+  "assertions": {
+    "valid": 0,
+    "unknown": 1,
+    "invalid": 0,
+    "total": 1
+  },
+  "alarms": 0,
+  "preconditions": {
+    "valid": 1,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 1
+  },
+  "unsupported_diagnostics": 0,
+  "statements_reached": 9,
+  "statements_total": 9
+}

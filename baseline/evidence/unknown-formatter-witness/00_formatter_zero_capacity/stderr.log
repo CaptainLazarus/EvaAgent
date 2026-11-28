@@ -1,0 +1,15 @@
+In file included from /home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/share/frama-c/share/libc/stdio.h:18,
+                 from /home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/formatter_zero_capacity.c:3:
+/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/share/frama-c/share/libc/errno.h:56:9: warning: 'EINVAL' redefined
+   56 | #define EINVAL __FC_EINVAL
+      |         ^~~~~~
+In file included from /home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/formatter_zero_capacity.c:1:
+/home/captainlazarus/Projects/CS6215/project/eva-baseline/studies/unknowns/inputs/linux/compat.h:10:9: note: this is the location of the previous definition
+   10 | #define EINVAL 22
+      |         ^~~~~~
+cc1: note: unrecognized command-line option '-Wno-unknown-warning-option' may have been intended to silence earlier diagnostics
+/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/share/frama-c/share/libc/__fc_string_axiomatic.h:356:9: warning: 'EINVAL' redefined
+/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/share/frama-c/share/libc/__fc_builtin.h:263:9: note: this is the location of the previous definition
+  263 | 
+      |         ^     
+cc1: note: unrecognized command-line option '-Wno-unknown-warning-option' may have been intended to silence earlier diagnostics

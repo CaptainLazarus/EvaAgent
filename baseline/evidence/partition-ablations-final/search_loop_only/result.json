@@ -1,0 +1,35 @@
+{
+  "name": "search_loop_only",
+  "role": "ablation",
+  "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/search_loop_only.c",
+  "source_sha256": "1517ab69065250d60dae2762ac4621ff2a3b0651175b0f130874002d889014e2",
+  "command": [
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-split-limit",
+    "256",
+    "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/partition-cases/search_loop_only.c"
+  ],
+  "status": "completed",
+  "exit_code": 0,
+  "wall_seconds": 0.2249,
+  "peak_rss_kb": 116200,
+  "assertions": {
+    "valid": 0,
+    "unknown": 1,
+    "invalid": 0,
+    "total": 1
+  },
+  "alarms": 1,
+  "preconditions": {
+    "valid": 2,
+    "unknown": 0,
+    "invalid": 0,
+    "total": 2
+  },
+  "unsupported_diagnostics": 0,
+  "statements_reached": 28,
+  "statements_total": 28
+}

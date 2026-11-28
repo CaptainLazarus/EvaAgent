@@ -1,0 +1,14 @@
+# Upstream repositories are local analysis inputs, not vendored project code.
+/codebases/*
+!/codebases/README.md
+
+# Locally installed analysis tools and generated runs.
+/baseline/.tools/
+/baseline/results/
+/results/
+
+# Python and editor artifacts.
+**/__pycache__/
+*.py[cod]
+*~
+.DS_Store

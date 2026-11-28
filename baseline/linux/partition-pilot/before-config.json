@@ -1,0 +1,39 @@
+{
+  "version_prefix": "33.0",
+  "timeout_seconds": 10,
+  "memory_mb": 1024,
+  "arguments": [
+    "-eva",
+    "-machdep",
+    "x86_64"
+  ],
+  "support_files": [],
+  "profiles": {
+    "default": [],
+    "precision-3": [
+      "-eva-precision",
+      "3"
+    ],
+    "split256": [
+      "-eva-split-limit",
+      "256"
+    ]
+  },
+  "subjects": [
+    {
+      "name": "hex_before_nibble",
+      "file": "hex_before_nibble.c",
+      "role": "partition_pilot"
+    },
+    {
+      "name": "hex_before_ranges",
+      "file": "hex_before_ranges.c",
+      "role": "partition_pilot"
+    },
+    {
+      "name": "hex_before_ch",
+      "file": "hex_before_ch.c",
+      "role": "partition_pilot"
+    }
+  ]
+}

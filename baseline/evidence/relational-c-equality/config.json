@@ -1,0 +1,52 @@
+{
+  "version_prefix": "33.0",
+  "timeout_seconds": 5,
+  "memory_mb": 1024,
+  "arguments": [
+    "-eva",
+    "-machdep",
+    "x86_64"
+  ],
+  "profiles": {
+    "default": [],
+    "equality": [
+      "-eva-domains",
+      "cvalue,equality"
+    ],
+    "octagon": [
+      "-eva-domains",
+      "cvalue,octagon"
+    ],
+    "gauges": [
+      "-eva-domains",
+      "cvalue,gauges"
+    ],
+    "combined": [
+      "-eva-domains",
+      "cvalue,equality,octagon,gauges"
+    ],
+    "precision11": [
+      "-eva-precision",
+      "11"
+    ],
+    "octagon-interprocedural": [
+      "-eva-domains",
+      "cvalue,octagon",
+      "-eva-octagon-through-calls"
+    ],
+    "combined-interprocedural": [
+      "-eva-domains",
+      "cvalue,equality,octagon,gauges",
+      "-eva-octagon-through-calls",
+      "-eva-equality-through-calls=all"
+    ]
+  },
+  "support_files": [],
+  "subjects": [
+    {
+      "name": "c_observed",
+      "file": "c_observed.c",
+      "role": "diagnostic_c_expression_checks"
+    }
+  ]
+}

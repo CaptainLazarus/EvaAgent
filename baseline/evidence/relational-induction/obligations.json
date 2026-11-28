@@ -1,0 +1,44 @@
+{
+  "z3_version": "4.13.4",
+  "scope": "Manually extracted 32-bit unsigned initialization, decrement, break, and u8-copy obligations; NOT end-to-end verification of C.",
+  "assumption": "l is unchanged and lies in 0..31, matching Eva's computed range for the chosen harness.",
+  "obligations": [
+    {
+      "obligation": "initialization",
+      "result": "unsat",
+      "expected": "unsat",
+      "smt2": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun l () (_ BitVec 32))\n(declare-fun post_shift () (_ BitVec 32))\n(assert\n (let (($x11 (= post_shift l)))\n(let (($x8 (bvule l (_ bv31 32))))\n(and $x8 $x11 (not (and (bvule post_shift l) $x8))))))\n(check-sat)\n"
+    },
+    {
+      "obligation": "continue_step",
+      "result": "unsat",
+      "expected": "unsat",
+      "smt2": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun l () (_ BitVec 32))\n(declare-fun post_shift () (_ BitVec 32))\n(assert\n (let (($x15 (bvugt post_shift (_ bv0 32))))\n(let (($x8 (bvule l (_ bv31 32))))\n(let (($x9 (bvule post_shift l)))\n(let (($x10 (and $x9 $x8)))\n(and $x10 $x15 (not (bvule (bvsub post_shift (_ bv1 32)) l))))))))\n(check-sat)\n"
+    },
+    {
+      "obligation": "no_unsigned_underflow",
+      "result": "unsat",
+      "expected": "unsat",
+      "smt2": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun post_shift () (_ BitVec 32))\n(declare-fun l () (_ BitVec 32))\n(assert\n (let (($x15 (bvugt post_shift (_ bv0 32))))\n(let (($x8 (bvule l (_ bv31 32))))\n(let (($x9 (bvule post_shift l)))\n(let (($x10 (and $x9 $x8)))\n(and $x10 $x15 (bvugt (bvsub post_shift (_ bv1 32)) post_shift)))))))\n(check-sat)\n"
+    },
+    {
+      "obligation": "break_preserves",
+      "result": "unsat",
+      "expected": "unsat",
+      "smt2": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun l () (_ BitVec 32))\n(declare-fun post_shift () (_ BitVec 32))\n(assert\n (let (($x8 (bvule l (_ bv31 32))))\n(let (($x9 (bvule post_shift l)))\n(let (($x10 (and $x9 $x8)))\n(and $x10 (not $x9))))))\n(check-sat)\n"
+    },
+    {
+      "obligation": "u8_fields_preserve_relation",
+      "result": "unsat",
+      "expected": "unsat",
+      "smt2": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun l () (_ BitVec 32))\n(declare-fun post_shift () (_ BitVec 32))\n(assert\n (let (($x28 (not (bvule ((_ extract 7 0) post_shift) ((_ extract 7 0) l)))))\n(let (($x8 (bvule l (_ bv31 32))))\n(let (($x9 (bvule post_shift l)))\n(let (($x10 (and $x9 $x8)))\n(and $x10 $x28))))))\n(check-sat)\n"
+    },
+    {
+      "obligation": "reject_unjustified_bound_20",
+      "result": "sat",
+      "expected": "sat",
+      "smt2": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun post_shift () (_ BitVec 32))\n(declare-fun l () (_ BitVec 32))\n(assert\n (let (($x11 (= post_shift l)))\n(let (($x8 (bvule l (_ bv31 32))))\n(and $x8 $x11 (not (bvule post_shift (_ bv20 32)))))))\n(check-sat)\n",
+      "counterexample": "[l = 24, post_shift = 24]"
+    }
+  ]
+}

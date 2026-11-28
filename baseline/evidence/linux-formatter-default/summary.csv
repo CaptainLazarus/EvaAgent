@@ -1,0 +1,2 @@
+name,role,status,exit_code,wall_seconds,peak_rss_kb,alarms,valid,unknown,invalid,total,statements_reached,statements_total
+00_hex_dump_harness,user_subject,completed,0,0.2938,119004,17,0,2,0,2,176,176

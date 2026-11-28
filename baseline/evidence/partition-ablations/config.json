@@ -1,0 +1,41 @@
+{
+  "version_prefix": "33.0",
+  "timeout_seconds": 10,
+  "memory_mb": 1024,
+  "arguments": [
+    "-eva",
+    "-machdep",
+    "x86_64",
+    "-eva-split-limit",
+    "256"
+  ],
+  "support_files": [
+    "*.inc",
+    "compat.snapshot.h",
+    "provenance.snapshot.json"
+  ],
+  "profiles": {
+    "default": [],
+    "precision-3": [
+      "-eva-precision",
+      "3"
+    ]
+  },
+  "subjects": [
+    {
+      "name": "hex_late",
+      "file": "hex_late.c",
+      "role": "ablation"
+    },
+    {
+      "name": "search_count_only",
+      "file": "search_count_only.c",
+      "role": "ablation"
+    },
+    {
+      "name": "search_loop_only",
+      "file": "search_loop_only.c",
+      "role": "ablation"
+    }
+  ]
+}

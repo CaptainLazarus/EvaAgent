@@ -1,0 +1,35 @@
+[
+  {
+    "name": "observed",
+    "role": "diagnostic_checks_only",
+    "source": "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/reciprocal/relational/observed.c",
+    "source_sha256": "61188d9005986c9a8023da79007af1aa553d9d53430cf778ec553c15cd48d6a9",
+    "command": [
+      "/home/captainlazarus/Projects/CS6215/project/eva-baseline/.tools/frama-c/bin/frama-c",
+      "-eva",
+      "-machdep",
+      "x86_64",
+      "/home/captainlazarus/Projects/CS6215/project/eva-baseline/linux/reciprocal/relational/observed.c"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "wall_seconds": 0.2041,
+    "peak_rss_kb": 115160,
+    "assertions": {
+      "valid": 2,
+      "unknown": 5,
+      "invalid": 0,
+      "total": 7
+    },
+    "alarms": 0,
+    "preconditions": {
+      "valid": 2,
+      "unknown": 0,
+      "invalid": 0,
+      "total": 2
+    },
+    "unsupported_diagnostics": 0,
+    "statements_reached": 51,
+    "statements_total": 51
+  }
+]

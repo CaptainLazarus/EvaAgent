@@ -1,0 +1,7 @@
+name,role,status,exit_code,wall_seconds,peak_rss_kb,alarms,valid,unknown,invalid,total,preconditions_unknown,unsupported_diagnostics,statements_reached,statements_total
+hex_none,no_split,completed,0,0.1934,114424,0,0,1,0,1,0,0,8,8
+hex_split,manual_partition,completed,0,0.2144,115904,0,1,0,0,1,0,0,9,9
+search_none,no_split,completed,0,0.1938,114408,1,0,1,0,1,0,0,27,27
+search_split,manual_partition,completed,0,0.3352,121444,0,1,0,0,1,0,0,29,29
+formatter_none,no_split,completed,0,0.2847,118916,17,0,1,0,1,3,1,175,175
+formatter_split,manual_partition,completed,0,0.3557,124572,14,1,0,0,1,3,1,175,176
