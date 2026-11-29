@@ -23,6 +23,11 @@ studies. It covers 29 official harness targets: two jsmn targets, 25 mini-gmp
 operation-test drivers, and two libmodbus targets. These are harness entry
 points, not complete proofs of every library function or behavior.
 
+The symbolic baseline is [Frama-C's Eva plugin](https://www.frama-c.com/fc-plugins/eva.html),
+using Frama-C 33.0. The sources and harnesses come from the
+[Frama-C open-source case studies](https://git.frama-c.com/pub/open-source-case-studies)
+at [revision `4a852abb5661b35ea69d328fcdd50ba8764c6990`](https://git.frama-c.com/pub/open-source-case-studies/-/tree/4a852abb5661b35ea69d328fcdd50ba8764c6990).
+
 ## Reproduce the submission study
 
 From the repository root, run:

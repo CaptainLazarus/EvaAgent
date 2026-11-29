@@ -159,29 +159,26 @@ once per target and prompt setting.
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}[
-  node distance=0.42cm and 0.55cm,
+  node distance=0.25cm,
   box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
-              minimum height=1.05cm, text width=3.45cm, inner sep=4pt, fill=gray!8},
+              minimum height=1.35cm, text width=2.85cm, inner sep=4pt, fill=gray!8},
   sym/.style={box, fill=blue!10},
   llm/.style={box, fill=orange!20},
   arr/.style={-{Stealth[length=4pt]}, thick}
 ]
-\node[sym] (a) {1. Default Eva\\baseline diagnostics};
-\node[box, right=of a] (b) {2. Select at most 6 diagnostics\\per target, in source order};
-\node[box, right=of b] (c) {3. Build prompt\\conditions only or enclosing code\\up to 41 lines};
-\node[llm, right=of c] (d) {4. LLM decision\\qwen3-coder-next\\JSON action or stop};
-\node[box, below=0.72cm of d] (e) {5. Validate response\\schema, candidate, action};
-\node[box, left=of e] (f) {6. Deduplicate and render\\preserve executable C tokens};
-\node[box, left=of f] (g) {7. Frama-C parse check\\reject invalid annotations};
-\node[box, left=of g] (h) {8. Batch Eva rerun, then\\compare alarm sets\\file, line, message};
+\node[sym] (a) {1. Default Eva\\baseline diagnostics\\shared by both prompts};
+\node[box, right=of a] (b) {2. Select up to six\\eligible diagnostics\\per target};
+\node[llm, right=of b] (c) {3. For each diagnostic\\conditions plus optional\\code block $\rightarrow$ LLM};
+\node[box, right=of c] (d) {4. Validate each choice\\deduplicate, render,\\and parse annotations};
+\node[sym, right=of d] (e) {5. If any accepted,\\rerun Eva on the batch\\otherwise retain baseline};
 \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
-\draw[arr] (d)--(e); \draw[arr] (e)--(f); \draw[arr] (f)--(g);
-\draw[arr] (g)--(h);
+\draw[arr] (d)--(e);
 \end{tikzpicture}
-\caption{Workflow for one target and prompt setting. Blue marks the baseline
-Eva analysis, orange the model call, and grey the runner steps, including the
-batch Eva rerun and alarm comparison. Rejected and duplicate proposals are
-logged. The model receives no rerun feedback.}
+\caption{Workflow for each target. The baseline is shared between prompt
+settings. The runner makes one model decision per selected diagnostic and
+collects accepted directives into a batch. It compares the resulting
+diagnostics with the baseline by file, line, and message. Rejected and
+duplicate proposals are logged, and the model receives no rerun feedback.}
 \label{fig:workflow}
 \end{figure*}
 
@@ -209,7 +206,7 @@ determine whether that restriction explains the different outcomes.
 We compare two prompt settings. The conditions-only prompt contains the Eva
 diagnostic, the source statement at its location, up to 24 nearby control
 conditions, the identifiers and integer constants in those conditions, and
-the permitted loop-unrolling amounts. The runner selects the closest candidates
+the permitted loop-unrolling amounts.\ The runner selects the closest candidates
 within approximately 80 lines of the diagnostic. The code-block prompt adds up to 41
 numbered source lines from the smallest enclosing control statement,
 including its condition and body if they fit. If the statement exceeds 41
@@ -235,8 +232,9 @@ A runner validates each response against the schema, candidate identifiers,
 and permitted action parameters. For a non-stop action, it checks for a
 duplicate directive, renders the annotation on a temporary source copy, and
 asks Frama-C to parse the edited source. It logs invalid responses, duplicate
-proposals, and parser rejections. Eva reruns once on the batch of accepted
-directives, using the same 300-second and 2,048 MiB limits in both settings.
+proposals, and parser rejections. If at least one directive is accepted, Eva
+reruns once on the batch, using the same 300-second and 2,048 MiB limits in
+both settings. Otherwise, the runner retains the baseline result.
 The model receives no feedback from this rerun. The runner verifies that
 executable C tokens remain unchanged and inserts annotations on the candidate's
 existing source line.
@@ -300,7 +298,7 @@ not measure false-positive rates, and we do not classify alarms as true
 defects or false positives.
 
 We also record alarm counts, analysis completion, response and annotation
-failures, applied directives, wall time, token use, and peak resident memory.
+failures, applied directives, wall time, token use, and peak resident memory.\
 The runner saves source hashes, commands, prompts, responses, and analysis
 logs. With one run per target and prompt setting, the results are descriptive
 and do not estimate variation between runs.
@@ -322,8 +320,8 @@ trajectories retained 55 runtime alarms and each introduced one new
 logical-property diagnostic. For libmodbus, with 57 baseline runtime alarms,
 the final counts were 56, 53, and 56. The best trajectory resolved four
 runtime alarms and introduced none. Each of the other two trajectories resolved one runtime alarm, reducing the
-count from 57 to 56. One of them also introduced a logical-property diagnostic;
-the other introduced no new diagnostics. All mini-gmp trajectories retained
+count from 57 to 56. One of them also introduced a logical-property diagnostic.
+The other introduced no new diagnostics. All mini-gmp trajectories retained
 the baseline's 77 runtime alarms and had 13 unresolved logical properties.
 Median full-workflow time was 428 to 443 seconds, compared with median default
 analysis times of 2.83 to 17.40 seconds. Full-workflow time is the default
@@ -345,8 +343,10 @@ not combine its results with the paired experiment.
 \input{prompt-comparison/prompt-comparison-table}
 
 Default Eva reports 3,151 runtime alarms summed across the 28 completed targets
-(Table~\ref{tab:prompt-context}). All final analyses complete under both prompt
-settings. Neither setting resolves a baseline runtime alarm or introduces a new
+(Table~\ref{tab:prompt-context}). The code-block setting reruns Eva on 27
+targets and retains the baseline for one. The conditions-only setting reruns Eva
+on 26 targets and retains the baseline for two. Every rerun completes. Neither
+setting resolves a baseline runtime alarm or introduces a new
 one. Adding the enclosing code produces no observed improvement in these alarm
 outcomes. The baselines also
 contain 514 logical-property diagnostics summed across targets. The 27 model
@@ -465,7 +465,7 @@ possibilities.
 
 The results also show why model responses and analysis outcomes should be
 assessed separately. A response may offer a plausible explanation or pass
-validation without changing the reported alarms. These findings apply to this
+validation without changing the reported alarms.\ These findings apply to this
 combination of model, prompts, validator, available actions, and decision
 budget. They do not show that additional context or language models cannot
 help with precision refinement.
@@ -611,10 +611,12 @@ claims. After reviewing the initial experiment, we directed
 its revision into the paired comparison described in Section~3.
 
 \section*{Artifact Availability}
-The \href{https://github.com/CaptainLazarus/EvaAgent}{project repository}
-provides the configuration, code, results, and reproduction instructions. The
-\href{https://github.com/CaptainLazarus/EvaAgent/blob/main/results/report-run-evidence.zip}{evidence archive}
-contains raw logs and model transcripts for the reported runs.
+{\raggedright
+The \href{https://github.com/CaptainLazarus/EvaAgent}{project repository}%
+\footnote{\url{https://github.com/CaptainLazarus/EvaAgent}} contains the configuration,
+code, prompts, and results. \textit{README.md} and \textit{AGENTS.md} provide
+setup instructions. Raw logs and model transcripts are in the
+\href{https://github.com/CaptainLazarus/EvaAgent/blob/main/results/report-run-evidence.zip}{evidence archive}.\par}
 
 % Main text including the AI disclosure: 6--10 pages.
 % References: at most one additional page. Check the compiled PDF manually.
