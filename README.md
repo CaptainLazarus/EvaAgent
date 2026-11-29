@@ -6,13 +6,14 @@ The submission experiment compares an LLM prompt with nearby control
 conditions against the same prompt augmented with a bounded enclosing code
 block.
 
-The repository contains:
+The repository is organized around the submission workflow:
 
-- `baseline/`: pinned Frama-C 33.0 setup and exploratory studies;
+- `baseline/`: pinned Frama-C 33.0 installer and small non-LLM controls;
 - `experiment/`: paired prompt runner, frozen configurations, prompts, and
   summary tools;
 - `results/`: generated run evidence, ignored by Git;
 - `report/`: the manuscript, processed results, tables, and figures;
+- `archive/`: earlier exploratory evidence and unselected candidate material;
 - `codebases/README.md`: the upstream repository and revision manifest.
 
 The study uses **jsmn, mini-gmp, and libmodbus** from the official Frama-C case
@@ -52,8 +53,8 @@ tectonic --keep-logs --keep-intermediates --color never main.tex
 
 The compiled submission paper is `report/main.pdf`.
 
-Earlier pilot and interrupted high-precision matrix runs may remain in local
-ignored `results/` directories. They are exploratory and are not used to
+Earlier pilot and interrupted high-precision matrix runs are grouped under
+local ignored `results/archive/`. They are exploratory and are not used to
 support the submission paper's conclusions; a fresh clone contains only the
 reproducible paired-study configuration and processed results.
 

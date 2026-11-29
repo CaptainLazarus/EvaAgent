@@ -25,9 +25,10 @@ diagnostics in both arms. They support only a bounded negative result for this
 model, prompt design and call budget.
 
 The former three-repetition, precision-0/5/11 full matrix is retained in
-`study-comprehensive.json` and
-`results/official-three-comprehensive-v1/`. It was stopped before completion
-for the submission deadline and must not be described as a completed study.
+`study-comprehensive.json` and the local, ignored
+`results/archive/official-three-comprehensive-v1/`. It was stopped before
+completion for the submission deadline and must not be described as a completed
+study.
 
 The original pilot uses one selected harness per library and remains in
 `study.json`. The expanded matrix uses every official jsmn and libmodbus Eva
@@ -127,7 +128,8 @@ During integration, mini-gmp's form-feed section separators exposed a source
 location bug: Python `splitlines()` counted them as lines, while Eva counted LF
 characters. Annotation rendering and diagnostic-statement extraction now split
 on LF only. A regression test and a real mini-gmp parse check cover the fix.
-The incomplete affected trajectory is retained in `results/debug-formfeed/`
-and excluded from the main comparison. All mini-gmp trials were restarted.
+The incomplete affected trajectory is retained in
+`results/archive/debug-formfeed/` and excluded from the main comparison. All
+mini-gmp trials were restarted.
 Fixed baselines and jsmn trials were unaffected; libmodbus contains no form feeds.
 The original and corrected runner snapshots accompany the evidence.

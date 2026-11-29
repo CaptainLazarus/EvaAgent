@@ -4,8 +4,9 @@ A small, non-AI baseline for C numerical analysis. It records what Frama-C Eva
 proves, leaves unresolved, or reports as a possible runtime error. It does not
 implement the proposed LLM policy or the experimental abstract debugger.
 
-For larger, source-pinned kernel examples, see [the Linux subjects](linux/README.md):
-integer square root, binary search, hex decoding, and a bounded hex formatter.
+Earlier Linux analyses and their result records are preserved under
+[`archive/legacy-baseline/`](../archive/legacy-baseline/). They are historical
+exploration and are not used by the current submission experiment.
 
 ## Run
 
