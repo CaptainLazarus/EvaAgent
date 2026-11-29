@@ -82,8 +82,9 @@ call-level counts or outcomes.
   `experiment/study-deadline-conditions.json`.
 - Runner, prompts, validation, and context construction: `experiment/`.
 - Processed results and report tables: `report/prompt-comparison/`.
-- Raw run logs and transcripts: generated under `results/`, which is ignored
-  by Git and not included in a fresh checkout.
+- Raw logs and transcripts for the reported runs: `results/report-run-evidence.zip`.
+  Extract it from the repository root to restore the recorded paths. Newly
+  generated run directories under `results/` remain ignored by Git.
 - Frama-C case-study source manifest: `codebases/README.md`.
 
 Do not edit the frozen configurations or upstream case-study sources when

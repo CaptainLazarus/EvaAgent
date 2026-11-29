@@ -7,6 +7,7 @@
 /baseline/results/
 /results/*
 !/results/README.md
+!/results/report-run-evidence.zip
 
 # Local copies of source papers and manuals; keep citations in report/references.bib.
 /references/

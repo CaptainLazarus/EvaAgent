@@ -1,7 +1,12 @@
-# Generated experiment results
+# Experiment evidence
 
-Raw runs are ignored by Git because they contain large analyzer logs, source
-snapshots, and model transcripts. The deadline-study script writes the paired
+The reported paired runs and pilot are in
+[`report-run-evidence.zip`](report-run-evidence.zip), along with the saved
+positive-control record. The archive contains analyzer logs, source snapshots,
+prompts, model responses, and other run records. Extract it from the repository
+root to restore the recorded paths.
+
+Generated run directories are ignored by Git. The study script writes the paired
 results to:
 
 - `official-three-deadline-v1/` for the bounded-code prompt and shared default
@@ -13,8 +18,6 @@ prompt/response records, validation decisions, and final diagnostic sets. The
 processed paired results committed with the paper are in
 `report/prompt-comparison/`.
 
-Earlier pilots, incomplete high-precision runs, and smoke checks are grouped
-under the local ignored `archive/` directory. They are not included in the
-paper's paired comparison. Preserve their failures and timeouts as such;
-missing results are not zero alarms. Do not publish raw model transcripts
-without first checking them for credentials.
+Other exploratory runs are grouped under the local ignored `archive/` directory.
+Preserve failures and timeouts as such. Missing results are not zero alarms.
+Check new raw transcripts for credentials before publishing them.

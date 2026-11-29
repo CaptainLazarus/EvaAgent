@@ -11,7 +11,7 @@ The repository is organized around the submission workflow:
 - `baseline/`: pinned Frama-C 33.0 installer and small non-LLM controls;
 - `experiment/`: paired prompt runner, frozen configurations, prompts, and
   summary tools;
-- `results/`: generated run evidence, ignored by Git;
+- `results/`: archived run evidence and locally generated results;
 - `report/`: the manuscript, processed results, tables, and figures;
 - `archive/`: earlier exploratory evidence and unselected candidate material;
 - `codebases/README.md`: the upstream repository and revision manifest.
@@ -45,7 +45,10 @@ to overwrite existing output directories.
 
 Raw evidence is saved under `results/official-three-deadline-v1/` and
 `results/official-three-deadline-conditions-only-v1/`. These run directories
-are ignored by Git. The processed target-level CSV/JSON, summary tables, and
+are ignored by Git. The reported paired runs, pilot, and positive-control
+record are archived in [`results/report-run-evidence.zip`](results/report-run-evidence.zip).
+Extract the archive from the repository root to inspect its saved records. The
+processed target-level CSV/JSON, summary tables, and
 positive-control record are tracked under `report/prompt-comparison/`. After
 the baseline setup, reproduce the manual positive control separately with:
 
@@ -62,10 +65,9 @@ tectonic --keep-logs --keep-intermediates --color never main.tex
 The compiled submission paper is `report/main.pdf`.
 
 Earlier pilot and interrupted high-precision runs are grouped under local,
-ignored `results/archive/`. They are exploratory and do not support the
-paper's conclusions. A fresh clone contains the paired-study configuration
-and processed summaries. Re-running the model calls requires the API settings
-described above, and model responses may vary between runs.
+ignored `results/archive/`. The archive includes the pilot reported in the
+paper. Re-running the model calls requires the API settings described above,
+and model responses may vary between runs.
 
 For an agent, the task can be stated as: “From the repository root, run
 `./scripts/run-deadline-study.sh`, preserve the saved evidence, and report
