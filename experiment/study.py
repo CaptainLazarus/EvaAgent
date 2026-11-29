@@ -98,7 +98,8 @@ def candidate_set(tree, diagnostic, llm_config):
 def request_decision(job, config, env, system):
     index, diagnostic, path, candidates, history, directory = job
     directory.mkdir(parents=True)
-    prompt = build_prompt(diagnostic, path, candidates, history, config['allowed_unroll_amounts'])
+    prompt = build_prompt(diagnostic, path, candidates, history,
+                          config['allowed_unroll_amounts'], config.get('code_context_lines', 0))
     (directory / 'prompt-system.txt').write_text(system)
     (directory / 'prompt-user.txt').write_text(prompt)
     started = time.monotonic()
@@ -157,7 +158,8 @@ def run_refinement(executable, share, spec, snapshot, directory, config, baselin
     working = directory / 'worktree'
     copy_tree(snapshot, working)
     llm = config['llm']
-    system = (ROOT / 'prompts/system.txt').read_text()
+    system_file = config.get('system_prompt', 'system.txt')
+    system = (ROOT / 'prompts' / system_file).read_text()
     current = baseline
     history, attempts, stopped, edits, applied = {}, {}, set(), {}, set()
     rounds, calls = [], 0
@@ -284,6 +286,8 @@ def main():
     parser.add_argument('--config', type=Path, default=ROOT / 'study.json')
     parser.add_argument('--output', type=Path, default=REPO / 'results/official-three-v1')
     parser.add_argument('--phase', choices=['fixed', 'llm', 'all', 'api-check'], default='all')
+    parser.add_argument('--subject', action='append', dest='selected_subjects',
+                        help='Run only this configured target (repeatable; useful for parallel jobs)')
     parser.add_argument('--probe-prompt', type=Path, help='Use a saved real prompt for the API calibration check')
     args = parser.parse_args()
     config = json.loads(args.config.read_text())
@@ -330,11 +334,16 @@ def main():
             for path in ROOT.glob('*.py'):
                 shutil.copyfile(path, llm_code / path.name)
             shutil.copytree(ROOT/'prompts', llm_code/'prompts')
-    for name, spec in config['subjects'].items():
+    selected = args.selected_subjects or list(config['subjects'])
+    unknown = sorted(set(selected) - set(config['subjects']))
+    if unknown:
+        raise SystemExit(f'Unknown configured subjects: {", ".join(unknown)}')
+    for name in selected:
+        spec = config['subjects'][name]
         directory = output / name
         snapshot = directory / 'source'
         if not snapshot.exists():
-            copy_tree(UPSTREAM / name, snapshot)
+            copy_tree(UPSTREAM / spec.get('source_tree', name), snapshot)
             save(directory / 'source-sha256.json', {str(p.relative_to(snapshot)): hashlib.sha256(p.read_bytes()).hexdigest()
                  for p in sorted(snapshot.rglob('*')) if p.is_file() and not p.is_symlink()})
         fixed = {}
@@ -344,9 +353,18 @@ def main():
                 target = directory / 'fixed' / profile / f'repeat-{repetition:02d}'
                 if (target / 'result.json').exists():
                     outcome = json.loads((target / 'result.json').read_text())
+                    if outcome.get('status') == 'interrupted':
+                        interrupted = target.with_name(f'{target.name}.interrupted-{time.time_ns()}')
+                        target.rename(interrupted)
+                        outcome = analyze(executable, share, spec, snapshot, target, config, flags, profile)
+                        print(f'{name}/{profile}/{repetition}: {outcome["status"]}, '
+                              f'alarms={outcome["alarms"]}, seconds={outcome["wall_seconds"]}', flush=True)
                 elif args.phase == 'llm':
                     raise SystemExit(f'Missing baseline {target}; run --phase fixed first')
                 else:
+                    if target.exists():
+                        interrupted = target.with_name(f'{target.name}.interrupted-{time.time_ns()}')
+                        target.rename(interrupted)
                     outcome = analyze(executable, share, spec, snapshot, target, config, flags, profile)
                     print(f'{name}/{profile}/{repetition}: {outcome["status"]}, '
                           f'alarms={outcome["alarms"]}, seconds={outcome["wall_seconds"]}', flush=True)

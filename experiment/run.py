@@ -17,7 +17,8 @@ import sys
 import tempfile
 import time
 
-from context import alarm_statement, extract_candidates
+from context import (CONTROL, _closing_parenthesis, _mask_comments_and_literals,
+                     alarm_statement, extract_candidates)
 from llm import chat_completion, load_env_file, validate_action
 
 
@@ -31,6 +32,7 @@ def parse_metrics(log: str) -> dict:
     assertions = re.search(
         r"Assertions\s+(\d+)\s+valid\s+(\d+)\s+unknown\s+(\d+)\s+invalid\s+(\d+)\s+total", log)
     coverage = re.search(r"(\d+)\s+statements reached\s*\(out of\s+(\d+)\)", log)
+    functions = re.search(r"(\d+)\s+functions analyzed\s*\(out of\s+(\d+)\)", log)
     preconditions = re.search(
         r"Preconditions\s+(\d+)\s+valid\s+(\d+)\s+unknown\s+(\d+)\s+invalid\s+(\d+)\s+total", log)
     return {
@@ -43,6 +45,8 @@ def parse_metrics(log: str) -> dict:
         "unsupported_diagnostics": len(re.findall(r"\[eva:[^\]]*unsupported[^\]]*\]", log)),
         "statements_reached": int(coverage.group(1)) if coverage else None,
         "statements_total": int(coverage.group(2)) if coverage else None,
+        "functions_analyzed": int(functions.group(1)) if functions else None,
+        "functions_total": int(functions.group(2)) if functions else None,
     }
 
 
@@ -85,7 +89,7 @@ def _limits(memory_mb: int):
 
 
 def run_eva(executable: str, flags: list[str], sources: list[Path], cwd: Path,
-            output: Path, timeout: int, memory_mb: int, label: str) -> dict:
+            output: Path, timeout: int | None, memory_mb: int, label: str) -> dict:
     output.mkdir(parents=True, exist_ok=False)
     snapshots = output / "sources"
     snapshots.mkdir()
@@ -103,7 +107,7 @@ def run_eva(executable: str, flags: list[str], sources: list[Path], cwd: Path,
             pid, wait_status, usage = os.wait4(process.pid, os.WNOHANG)
             if pid:
                 break
-            if time.monotonic() - started > timeout:
+            if timeout is not None and timeout > 0 and time.monotonic() - started > timeout:
                 status = "timeout"
                 os.killpg(process.pid, signal.SIGKILL)
                 _, wait_status, usage = os.wait4(process.pid, 0)
@@ -119,9 +123,17 @@ def run_eva(executable: str, flags: list[str], sources: list[Path], cwd: Path,
     metrics = parse_metrics(log)
     if status == "completed" and (metrics["alarms"] is None or metrics["statements_reached"] is None):
         status = "incomplete"
+    failure_reason = None
+    if status == "timeout":
+        failure_reason = "wall_time_limit"
+    elif status == "failed":
+        failure_reason = ("memory_allocation_failure"
+                          if re.search(r"allocation failure|out of memory|cannot allocate memory",
+                                       log, re.IGNORECASE)
+                          else "nonzero_exit")
     record = {"label": label, "status": status, "exit_code": process.returncode,
               "command": command, "wall_seconds": round(elapsed, 4),
-              "peak_rss_kb": usage.ru_maxrss, **metrics,
+              "peak_rss_kb": usage.ru_maxrss, "failure_reason": failure_reason, **metrics,
               "diagnostics": parse_alarms(log)}
     (output / "result.json").write_text(json.dumps(record, indent=2) + "\n")
     return record
@@ -223,8 +235,107 @@ def render_annotation(source: str, candidate, action: dict) -> tuple[str, str]:
     return "\n".join(lines), directive
 
 
+def bounded_code_block(source_path: Path, alarm_line: int, maximum_lines: int) -> str:
+    lines = source_path.read_text(errors="replace").split("\n")
+    if maximum_lines <= 0 or not 1 <= alarm_line <= len(lines):
+        return ""
+    source = "\n".join(lines)
+    masked = _mask_comments_and_literals(source)
+    target_offset = sum(len(line) + 1 for line in lines[:alarm_line - 1])
+    controls = []
+    for match in CONTROL.finditer(masked):
+        opening = masked.find("(", match.start(), match.end())
+        closing = _closing_parenthesis(masked, opening)
+        if closing is None:
+            continue
+        body = closing + 1
+        while body < len(masked) and masked[body].isspace():
+            body += 1
+        if body >= len(masked):
+            continue
+        if masked[body] == "{":
+            depth = 0
+            end = None
+            for offset in range(body, len(masked)):
+                if masked[offset] == "{":
+                    depth += 1
+                elif masked[offset] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = offset
+                        break
+            if end is None:
+                continue
+        else:
+            end = body
+            parens = 0
+            while end < len(masked):
+                if masked[end] == "(":
+                    parens += 1
+                elif masked[end] == ")":
+                    parens -= 1
+                elif masked[end] == ";" and parens == 0:
+                    break
+                end += 1
+        if match.start() <= target_offset <= end:
+            controls.append((end - match.start(), match.start(), end))
+
+    control_header = None
+    if controls:
+        _, start_offset, end_offset = min(controls)
+        control_header = masked.count("\n", 0, start_offset) + 1
+        start_line = control_header
+        end_line = masked.count("\n", 0, end_offset) + 1
+    else:
+        stack, blocks = [], []
+        for offset, char in enumerate(masked):
+            if char == "{":
+                stack.append(offset)
+            elif char == "}" and stack:
+                blocks.append((stack.pop(), offset))
+        containing = [(start, end) for start, end in blocks if start <= target_offset <= end]
+        if containing:
+            start_offset, end_offset = min(containing, key=lambda block: block[1] - block[0])
+            start_line = masked.count("\n", 0, start_offset) + 1
+            end_line = masked.count("\n", 0, end_offset) + 1
+        else:
+            start_line, end_line = 1, len(lines)
+
+    if end_line - start_line + 1 > maximum_lines:
+        if control_header is not None:
+            if alarm_line - control_header >= maximum_lines - 1:
+                selected = [control_header]
+                tail_start = max(control_header + 1, alarm_line - maximum_lines + 2)
+                selected.extend(range(tail_start, alarm_line + 1))
+            else:
+                selected = list(range(control_header,
+                                      min(end_line, control_header + maximum_lines - 1) + 1))
+        else:
+            before = maximum_lines // 2
+            start_line = max(start_line, alarm_line - before)
+            end_line = min(end_line, start_line + maximum_lines - 1)
+            start_line = max(start_line, end_line - maximum_lines + 1)
+            selected = list(range(start_line, end_line + 1))
+    else:
+        selected = list(range(start_line, end_line + 1))
+
+    excerpt_lines = []
+    previous = None
+    for number in selected:
+        if previous is not None and number > previous + 1:
+            excerpt_lines.append("     ...")
+        excerpt_lines.append(f"{number:5}: {lines[number - 1]}")
+        previous = number
+    excerpt = "\n".join(excerpt_lines)
+    if selected[0] > 1:
+        excerpt = "...\n" + excerpt
+    if selected[-1] < len(lines):
+        excerpt += "\n..."
+    return excerpt
+
+
 def build_prompt(target: dict, source_path: Path, candidates: list, previous: list,
-                 allowed_unroll: list[int]) -> str:
+                 allowed_unroll: list[int], maximum_code_lines: int = 0) -> str:
     context = {
         "target_warning": target,
         "warning_statement": {"file": source_path.name, "line": target["line"],
@@ -233,7 +344,15 @@ def build_prompt(target: dict, source_path: Path, candidates: list, previous: li
         "permitted_loop_unroll_amounts": allowed_unroll,
         "previous_rounds": previous,
     }
-    return ("Choose the next refinement using only this conditions-only context.\n"
+    if maximum_code_lines > 0:
+        context["bounded_code_block"] = {
+            "maximum_lines": maximum_code_lines,
+            "source": bounded_code_block(source_path, target["line"], maximum_code_lines),
+        }
+    instruction = ("Choose the next refinement using the warning and nearby conditions only.\n"
+                   if maximum_code_lines <= 0 else
+                   "Choose the next refinement using the warning, nearby conditions, and bounded source block.\n")
+    return (instruction
             + json.dumps(context, indent=2))
 
 

@@ -1,60 +1,58 @@
 # Eva precision-refinement study
 
-The primary experiment is `study.py`, using jsmn, mini-gmp, and libmodbus from
-Frama-C's official case studies. `study.json` freezes the source revision,
-entry points, machine models, assumptions, policies, and resource limits.
+## Submission prompt comparison
 
-## Reproduce
+The paper reports `study-deadline.json`: one default run per target followed by
+two matched LLM prompt arms on the same saved baselines. The experiment covers
+29 official harness targets across jsmn, mini-gmp, and libmodbus. Each arm uses
+Qwen `qwen3-coder-next`, one refinement round, and at most six warning
+decisions per target. Eva analyses have a 300-second wall cap and 2048 MiB
+virtual address-space cap. The bounded-code arm adds at most 41 lines from the
+smallest enclosing `if`, `switch`, or loop statement. The control supplies
+conditions only.
 
-For a fresh Linux x86-64 checkout, `./scripts/run-study.sh` performs the entire
-reproduction from the repository root: regression checks, Eva setup, pinned
-case-study download, plotting environment setup, all fixed and LLM runs, result
-audit, and table/chart generation. It requires Python 3, Git, `uv`, network
-access, and local `soclaas.env` credentials; see the root README for the expected
-variables and runtime limits. It refuses to overwrite existing study results.
-
-The individual steps are also available for debugging or resuming. Download
-the case studies following `codebases/README.md`, install Eva with
-`python3 baseline/setup.py`, and provide the existing `soclaas.env` credentials.
-From the repository root:
+Reproduce both arms and generate the paper table and figure from the repository
+root:
 
 ```bash
-python3 -m unittest discover -s experiment -p 'test_*.py' -v
-python3 experiment/study.py --phase fixed
-python3 experiment/study.py --phase llm
-uv venv .venv-study
-uv pip install --python .venv-study/bin/python -r experiment/plotting-requirements.txt
-.venv-study/bin/python experiment/summarize.py
+./scripts/run-deadline-study.sh
 ```
 
-`--output` selects a different run directory. Existing completed runs are reused;
-a changed configuration requires a new directory. Incomplete LLM trajectories
-are preserved and reported rather than silently replayed. The raw study lives
-under `results/official-three-v1/`; tables and figures are generated into
-`report/data/`, `report/figures/`, and `report/results-table.tex`.
+This requires Python 3, Git, `uv`, network access, Frama-C setup, and
+`soclaas.env`. One baseline (mini-gmp reuse) times out; the paired comparison
+contains the other 28 targets. The results show zero resolved and zero new
+diagnostics in both arms. They support only a bounded negative result for this
+model, prompt design and call budget.
 
-## Frozen comparison
+The former three-repetition, precision-0/5/11 full matrix is retained in
+`study-comprehensive.json` and
+`results/official-three-comprehensive-v1/`. It was stopped before completion
+for the submission deadline and must not be described as a completed study.
 
-- Fixed policies: Eva defaults, precision 5, and precision 11, each with three
-  sequential timing repetitions. Every invocation has a 60-second wall limit
-  and 2048 MiB address-space limit. The unmodified official case-study sources,
-  existing annotations, contracts, checks and harness are shared by all policies.
-- Escalation: default, then 5, then 11 while diagnostics remain. Its cost is the
-  sum of stage timing medians, including the failed stage if any. On failure it
-  retains the last complete analysis. This policy is reconstructed, not timed
-  as a separate invocation.
-- LLM: three independent trajectories per library, starting from the same
-  complete default analysis; at most three rounds, 12 targets per round and
-  36 calls per trajectory. Four requests may run concurrently within a round;
-  all analysis invocations remain sequential.
-- Model: Soclaas `x-test-2`, reasoning effort `low`, 4096 maximum output tokens.
-  The actual model identifier returned by the API is saved for every call.
-  The availability check returned `deepseek-v4.1-flash-1017`.
+The original pilot uses one selected harness per library and remains in
+`study.json`. The expanded matrix uses every official jsmn and libmodbus Eva
+target plus all 25 mini-gmp operation-test drivers, for 29 targets total.
+`study-comprehensive.json` freezes this expanded scope, source revision, entry
+points, machine models, assumptions, policies, and resource limits.
 
-The official command-line precision tuning is replaced by the compared policy;
-modeling settings such as successful allocation on jsmn and libmodbus are
-retained. Upstream in-source annotations are retained in every policy. These
-are defaults **within the prepared harness**, not pristine upstream software.
+## Earlier work retained for context
+
+The pilot (`study.json`) analyzed one selected harness per project, used
+precision 0/5/11 with three repetitions, and tried a conditions-only LLM
+workflow. Its 60-second cap censored most high-precision runs. The paper reports
+this pilot separately and does not pool it with the paired prompt comparison.
+
+`study-comprehensive.json` records a later plan for all 29 targets: three
+repetitions each at default/precision 5/precision 11 plus three LLM trajectories
+with up to three rounds. Its uncapped fixed-analysis phase was stopped after 61
+records (49 complete, 11 failed, one interrupted); four failures explicitly
+reported OCaml allocation failures. The local raw results are ignored by Git,
+and this incomplete matrix is not part of the paper's conclusions. Do not run
+this uncapped configuration as the submission reproduction.
+
+Both earlier efforts used prepared official harnesses with their contracts,
+modeling assumptions and existing annotations. Their outcomes do not represent
+whole-library verification.
 
 ## Refinement and failure handling
 
@@ -65,10 +63,13 @@ choosing favorable warnings. The bounded call budget can leave eligible targets
 unvisited. Included files, such as `jsmn.c` and `mini-gmp.c`, are edited inside
 isolated copies of the whole case-study tree.
 
-Each prompt contains the warning, its source line, at most 24 nearby control
-conditions within 80 lines, their identifiers/constants and prior decisions.
-Whole functions and ASTs are excluded. The model can choose `split`,
-`dynamic_split`, `split_cases`, `loop_unroll`, `widen_hint`, or `stop`.
+Both prompt arms contain the warning, its source line, at most 24 nearby
+control conditions within 80 lines, their identifiers/constants, and prior
+decisions. The code-block arm additionally receives up to 41 numbered source
+lines from the smallest enclosing control statement, including its header and
+body when available. Whole functions and ASTs are excluded. The model can
+choose `split`, `dynamic_split`, `split_cases`, `loop_unroll`, `widen_hint`, or
+`stop`.
 
 Each new directive passes schema validation and a Frama-C parse of the proposed
 cumulative source. Invalid directives are rejected with logs. Accepted directives
@@ -90,11 +91,15 @@ analysis-workload measure; they are not independently adjudicated false-positive
 rates or evidence that the model discovers bugs. This study does not include
 historical bug/fix pairs or establish known-bug retention.
 
-Statement coverage refers to statements in analyzed functions, not the entire
-library. These harnesses exercise selected behaviors; mini-gmp uses modeled
-full-GMP reference operations. The official assumptions and existing precision
-annotations limit generalization. One model, three libraries and three trials
-support a bounded case study, not a universal conclusion about LLMs.
+Function and statement coverage are reported for each harness entrypoint. The
+29 targets cover all official jsmn and libmodbus Eva targets and all 25
+mini-gmp operation-test drivers. The union of these harnesses gives broad
+behavioral coverage, but cannot exercise unreachable functions or every possible
+library context. mini-gmp uses modeled full-GMP reference operations. The
+official assumptions and existing precision annotations limit generalization.
+The deadline comparison uses one model, three projects, one trajectory per
+target and one refinement round. It supports a bounded case study, not a
+universal conclusion about LLMs.
 
 The condition parser is deliberately conservative: inline control statements,
 `for` initializers declaring common C types, and do/while tails are skipped.

@@ -1,0 +1,82 @@
+{
+  "study_id": "official-three-deadline-v1",
+  "configured_targets": 29,
+  "paired_completed_targets": 28,
+  "unpaired_targets": [
+    "mini-gmp-reuse"
+  ],
+  "paired_outcomes": {
+    "block": {
+      "improved_targets": 0,
+      "unchanged_targets": 28,
+      "worse_targets": 0,
+      "resolved_diagnostics": 0,
+      "new_diagnostics": 0,
+      "calls": 163,
+      "invalid_decisions": 73,
+      "applied_directives": 75,
+      "duplicate_directives": 12,
+      "parser_rejections": 3,
+      "workflow_seconds": 682.422,
+      "total_tokens": 334603,
+      "action_counts": {
+        "split_cases": 10,
+        "split": 56,
+        "invalid": 73,
+        "loop_unroll": 16,
+        "dynamic_split": 6,
+        "widen_hint": 2
+      }
+    },
+    "conditions": {
+      "improved_targets": 0,
+      "unchanged_targets": 28,
+      "worse_targets": 0,
+      "resolved_diagnostics": 0,
+      "new_diagnostics": 0,
+      "calls": 163,
+      "invalid_decisions": 60,
+      "applied_directives": 82,
+      "duplicate_directives": 17,
+      "parser_rejections": 3,
+      "workflow_seconds": 687.573,
+      "total_tokens": 306493,
+      "action_counts": {
+        "invalid": 60,
+        "split": 60,
+        "split_cases": 18,
+        "dynamic_split": 7,
+        "widen_hint": 7,
+        "loop_unroll": 10,
+        "stop": 1
+      }
+    }
+  },
+  "project_totals": [
+    {
+      "project": "jsmn",
+      "targets": 2,
+      "baseline_alarms_sum": 123,
+      "conditions_alarms_sum": 123,
+      "code_block_alarms_sum": 123
+    },
+    {
+      "project": "mini-gmp",
+      "targets": 24,
+      "baseline_alarms_sum": 2845,
+      "conditions_alarms_sum": 2845,
+      "code_block_alarms_sum": 2845
+    },
+    {
+      "project": "libmodbus",
+      "targets": 2,
+      "baseline_alarms_sum": 183,
+      "conditions_alarms_sum": 183,
+      "code_block_alarms_sum": 183
+    }
+  ],
+  "paired_alarm_set_equal_to_baseline": {
+    "code_block": true,
+    "conditions_only": true
+  }
+}

@@ -1,0 +1,14 @@
+\begin{table*}[t]
+\centering\small
+\caption{Initial three-harness pilot. The LLM saw warnings and nearby conditions, without a source block. Fixed high-precision analyses were limited to 60 seconds.}
+\label{tab:pilot}
+\begin{tabular}{lrrrr}
+\toprule
+Project & Default alarms (s) & Precision 5 & Precision 11 & LLM alarms (full workflow s) \\
+\midrule
+jsmn & 55 (9.32) & 28 (17.74) & -- (3 timeouts) & 55 [44,55] (442.68) \\
+mini-gmp & 77 (2.83) & -- (3 timeouts) & -- (3 timeouts) & 77 [77,77] (438.61) \\
+libmodbus & 57 (17.40) & -- (3 timeouts) & -- (3 timeouts) & 56 [53,56] (428.31) \\
+\bottomrule
+\end{tabular}
+\end{table*}

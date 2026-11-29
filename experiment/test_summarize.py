@@ -12,7 +12,7 @@ def record(alarms, seconds, status='completed'):
 
 
 class SummaryTests(unittest.TestCase):
-    def test_timeout_is_missing_and_escalation_retains_previous(self):
+    def test_timeout_is_missing_and_escalation_is_not_reported_as_a_policy(self):
         good, failed = record(5, 2), record(None, 60, 'timeout')
         subject = {'subject':'fixture','llm':[], 'fixed':{
             'default':{'runs':[good]*3,'all_completed':True,'consistent':True,
@@ -22,9 +22,8 @@ class SummaryTests(unittest.TestCase):
         rows = {r['policy']:r for r in summarize_subject(subject)}
         self.assertIsNone(rows['precision5']['alarms_median'])
         self.assertEqual(rows['precision5']['wall_seconds_median'],60)
-        self.assertEqual(rows['escalation']['alarms_median'],5)
-        self.assertEqual(rows['escalation']['wall_seconds_median'],62)
-        self.assertEqual(rows['escalation']['failed_analyses'],1)
+        self.assertNotIn('escalation', rows)
+        self.assertEqual(rows['default']['alarms_median'],5)
 
 
 if __name__ == '__main__':

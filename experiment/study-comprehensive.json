@@ -1,0 +1,607 @@
+{
+  "study_id": "official-three-fulltargets-v1",
+  "upstream_revision": "4a852abb5661b35ea69d328fcdd50ba8764c6990",
+  "version_prefix": "33.0",
+  "timeout_seconds": null,
+  "memory_mb": 2048,
+  "timing_repetitions": 3,
+  "llm_repetitions": 3,
+  "fixed_profiles": {
+    "default": [],
+    "precision5": [
+      "-eva-precision",
+      "5"
+    ],
+    "precision11": [
+      "-eva-precision",
+      "11"
+    ]
+  },
+  "llm": {
+    "model": "qwen3-coder-next",
+    "reasoning_effort": null,
+    "max_rounds": 3,
+    "targets_per_round": 12,
+    "max_calls": 36,
+    "parallel_calls": 4,
+    "max_output_tokens": 4096,
+    "context_radius_lines": 80,
+    "maximum_conditions": 24,
+    "allowed_unroll_amounts": [
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "code_context_lines": 41
+  },
+  "subjects": {
+    "jsmn-tests": {
+      "target": "jsmn-tests",
+      "sources": [
+        "test/tests.c"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-eva-no-alloc-returns-null"
+      ],
+      "notes": "Official Frama-C test target; library implementation is included through the test harness.",
+      "source_tree": "jsmn"
+    },
+    "jsmn-example": {
+      "target": "jsmn-example",
+      "sources": [
+        "jsmn.c",
+        "example/simple.c"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32"
+      ],
+      "notes": "Official Frama-C example target; exercises the parser through the simple example entrypoint.",
+      "source_tree": "jsmn"
+    },
+    "mini-gmp-add": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-add.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-add.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-aorsmul": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-aorsmul.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-aorsmul.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-bitops": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-bitops.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-bitops.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-cmp_d": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-cmp_d.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-cmp_d.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-comb": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-comb.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-comb.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-cong": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-cong.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-cong.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-div": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-div.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-div.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-div_2exp": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-div_2exp.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-div_2exp.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-double": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-double.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-double.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-gcd": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-gcd.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-gcd.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-import": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-import.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-import.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-invert": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-invert.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-invert.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-lcm": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-lcm.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-lcm.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-limbs": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-limbs.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-limbs.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-logops": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-logops.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-logops.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-mul": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-mul.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-mul.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-powm": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-powm.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-powm.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-pprime_p": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-pprime_p.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-pprime_p.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-reuse": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-reuse.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-reuse.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-root": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-root.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-root.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-scan": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-scan.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-scan.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-signed": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-signed.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-signed.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-sqrt": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-sqrt.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-sqrt.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-str": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-str.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-str.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "mini-gmp-sub": {
+      "target": "mini-gmp",
+      "sources": [
+        "@libc/stdio.c",
+        "tests/testutils.c",
+        "tests/t-sub.c",
+        "tests/hex-random.c",
+        "tests/mini-random.c",
+        ".frama-c/fc_stubs.h"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_32",
+        "-main",
+        "testmain",
+        "-cpp-extra-args=-std=c11 -I. -D__gmp_asprintf=asprintf"
+      ],
+      "notes": "Upstream mini-gmp test driver t-sub.c; uses testmain and the official Frama-C contracts/stubs.",
+      "source_tree": "mini-gmp"
+    },
+    "libmodbus-random-client": {
+      "target": "libmodbus-random-client",
+      "sources": [
+        "src/modbus.c",
+        "src/modbus-data.c",
+        "src/modbus-rtu.c",
+        "src/modbus-tcp.c",
+        "tests/random-test-client.c",
+        "@libc/string.c"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_64",
+        "-cpp-extra-args=-include.frama-c/__fc_libc_fixes.h -Isrc -I.",
+        "-eva-no-alloc-returns-null"
+      ],
+      "notes": "Official Frama-C random-client target; analyzes all four library source translation units reachable from the harness.",
+      "source_tree": "libmodbus"
+    },
+    "libmodbus-unit-server": {
+      "target": "libmodbus-unit-server",
+      "sources": [
+        "src/modbus.c",
+        "src/modbus-data.c",
+        "src/modbus-rtu.c",
+        "src/modbus-tcp.c",
+        "tests/unit-test-server.c",
+        "@libc/netdb.c",
+        "@libc/string.c"
+      ],
+      "flags": [
+        "-machdep",
+        "x86_64",
+        "-cpp-extra-args=-include.frama-c/__fc_libc_fixes.h -Isrc -I.",
+        "-eva-no-alloc-returns-null"
+      ],
+      "notes": "Official Frama-C unit-server target; analyzes all four library source translation units reachable from the harness.",
+      "source_tree": "libmodbus"
+    }
+  },
+  "system_prompt": "system-bounded-code.txt"
+}

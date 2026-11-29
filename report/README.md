@@ -1,51 +1,36 @@
-# Measured study report
+# Submission report
 
-The evaluation uses jsmn, mini-gmp, and libmodbus from the official Frama-C
-case-study collection. `main.tex` documents the protocol and includes generated
-results. Earlier historical-CVE plans are superseded by this precision study.
+The manuscript reports the deadline prompt-comparison study, not the earlier
+three-harness pilot or the incomplete high-precision matrix. The paired study
+uses the same default baseline for both prompt arms and covers 28 completed
+harness targets across jsmn, mini-gmp, and libmodbus; mini-gmp reuse timed out
+at 300 seconds and is excluded from the paired alarm comparison.
 
-## Results and charts
+## Generated evidence
 
-After the study completes, run from the repository root:
-
-```bash
-.venv-study/bin/python experiment/summarize.py
-```
-
-Outputs:
-
-- `results.html`: readable results with charts and interpretation;
-- `data/study-results.csv` and `.json`: measurements and frozen configuration;
-- `results-table.tex` and `results-discussion.tex`: generated report sections;
-- `figures/runtime-alarms.*`: unresolved runtime-alarm comparison;
-- `figures/workflow-time.*`: cost comparison, including failures;
-- `figures/llm-trials.*`: each independent LLM trajectory's final result.
-
-Each chart is available as PDF, PNG, and SVG. The generator refuses to publish
-comparisons until every planned LLM trajectory has finished. Raw logs and source
-snapshots are in `results/official-three-v1/`; the reproduction protocol is in
-`experiment/README.md`.
-
-## TeX manuscript
-
-With an existing TeX installation containing `acmart`:
+`prompt-comparison/` contains the target-level CSV and JSON summary, the LaTeX
+table, and PDF/PNG/SVG outcome figures. Regenerate them with:
 
 ```bash
-cd report
-latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+.venv-study/bin/python experiment/summarize_prompt_comparison.py \
+  --code-block results/official-three-deadline-v1 \
+  --conditions-only results/official-three-deadline-conditions-only-v1 \
+  --config experiment/study-deadline.json \
+  --output report/prompt-comparison
 ```
 
-Author name, NUS email, student identifier, publication URL/commit, and the
-student's final AI disclosure review are marked in the manuscript because
-those details cannot be inferred. The current environment has no `pdflatex` or
-`latexmk`, so the manuscript was not compiled and its final page count is not
-claimed. Generated chart PDFs are ready for TeX inclusion.
+The raw result directories are ignored by Git; preserve them locally for the
+audit trail. `experiment/README.md` describes the limits and reproduction
+commands.
 
-## Interpretation
+## Compile the manuscript
 
-Alarm count is a workload/precision measure, not an adjudicated false-positive
-rate. The study uses one model and selected entry points in three prepared
-library snapshots. Global and LLM policies have different total budgets; both
-outcomes and costs are reported. A failed analysis never establishes resolution.
-The study does not establish whole-library safety, bug-detection accuracy or
-known-bug retention.
+From this directory, run:
+
+```bash
+tectonic --keep-logs --keep-intermediates --color never main.tex
+```
+
+Tectonic 0.17.0 is required. The author name, student identifier, and AI-use
+disclosure are included in `main.tex`. The compiled submission version is
+`main.pdf`.

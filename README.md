@@ -1,56 +1,62 @@
 # EvaAgent
 
-EvaAgent is a CS6215 project investigating whether an LLM can use
-Frama-C/Eva feedback to guide numerical static analysis of C programs.
+EvaAgent is a CS6215 project studying whether an LLM can choose local Frama-C/Eva
+precision directives that change warnings in numerical analysis of C programs.
+The submission experiment compares an LLM prompt with nearby control
+conditions against the same prompt augmented with a bounded enclosing code
+block.
 
-The repository currently contains:
+The repository contains:
 
-- `baseline/`: a pinned Eva 33.0 runner, smoke subjects, Linux-derived
-  exploratory studies, and recorded evidence;
-- `experiment/`: a conditions-only LLM refinement pipeline comparing Eva
-  defaults, precision 5, precision 11, a deterministic preset escalation, and
-  LLM-guided local directives;
-- `results/`: the schema and retention policy for generated experiment runs;
-- `subjects/`: integration harnesses for real-world C projects;
-- `report/`: the report, generated result tables and charts, and references;
-- `codebases/README.md`: exact upstream repository and revision manifest.
+- `baseline/`: pinned Frama-C 33.0 setup and exploratory studies;
+- `experiment/`: paired prompt runner, frozen configurations, prompts, and
+  summary tools;
+- `results/`: generated run evidence, ignored by Git;
+- `report/`: the manuscript, processed results, tables, and figures;
+- `codebases/README.md`: the upstream repository and revision manifest.
 
-Upstream working trees and the local Frama-C bundle are
-intentionally excluded from Git. They are reproducible inputs rather than
-project-owned source code.
+The study uses **jsmn, mini-gmp, and libmodbus** from the official Frama-C case
+studies. It covers 29 official harness targets: two jsmn targets, 25 mini-gmp
+operation-test drivers, and two libmodbus targets. These are harness entry
+points, not complete proofs of every library function or behavior.
 
-The main study uses **jsmn, mini-gmp, and libmodbus** from the official Frama-C
-case studies. See `experiment/README.md` for the frozen protocol and reproduction
-commands. `experiment/study.py` collects the results; `experiment/summarize.py`
-generates CSV/JSON tables and PDF/PNG/SVG charts. The earlier Linux studies and
-synthetic subjects remain exploratory evidence and regression controls.
+## Reproduce the submission study
 
-## Reproduce the complete study
-
-On Linux x86-64, an agent can run the tests, obtain the pinned analyzer and
-case studies, execute every baseline and LLM trial, audit the saved evidence,
-and regenerate all tables and charts with one command:
+From the repository root, run:
 
 ```bash
-./scripts/run-study.sh
+./scripts/run-deadline-study.sh
 ```
 
-Requirements: Python 3, Git, `uv`, and a local `soclaas.env` containing
-`SOCLAAS_BASE_URL`, `SOCLAAS_API_KEY`, and `SOCLAAS_MODEL`. The script downloads
-the official Frama-C 33.0 bundle (~256 MB) and the pinned official Frama-C
-case-study repository, then installs the pinned plotting dependencies. It
-requires network access. The fixed runs and nine LLM trajectories can take a
-long time; each Eva analysis has a 60-second limit and each LLM trajectory is
-capped at 36 calls. The script refuses to overwrite existing main-study results.
+The script installs the pinned Frama-C bundle and case-study sources if they
+are missing. It runs one default baseline per target, then two matched LLM
+prompt arms using the same saved baselines. Each arm uses one refinement round
+and up to six warning decisions per target. Eva has a 300-second wall limit and
+a 2048 MiB virtual address-space limit per analysis. The code-block arm adds at
+most 41 lines from the enclosing `if`, `switch`, or loop statement. Both arms
+use `qwen3-coder-next` and the same action and analysis budgets.
 
-When it finishes, open `report/results.html`. Raw, ignored run evidence is in
-`results/official-three-v1/`; generated CSV/JSON tables and PDF/PNG/SVG figures
-are in `report/data/` and `report/figures/`. See `experiment/README.md` for the
-protocol, scope, known limits and individual commands. The manuscript is
-`report/main.tex`; compiling its PDF additionally requires a TeX installation
-with `acmart`.
+Requirements: Python 3, Git, `uv`, network access, and `soclaas.env` containing
+`SOCLAAS_BASE_URL`, `SOCLAAS_API_KEY`, and `SOCLAAS_MODEL`. The script refuses
+to overwrite existing output directories.
+
+Raw evidence is saved under `results/official-three-deadline-v1/` and
+`results/official-three-deadline-conditions-only-v1/`. Processed target-level
+CSV/JSON, the aggregate table, and figures are written to
+`report/prompt-comparison/`. Compile the manuscript from `report/` with
+Tectonic:
+
+```bash
+tectonic --keep-logs --keep-intermediates --color never main.tex
+```
+
+The compiled submission paper is `report/main.pdf`.
+
+Earlier pilot and interrupted high-precision matrix runs may remain in local
+ignored `results/` directories. They are exploratory and are not used to
+support the submission paper's conclusions; a fresh clone contains only the
+reproducible paired-study configuration and processed results.
 
 For an agent, the task can be stated as: “From the repository root, run
-`./scripts/run-study.sh`, monitor it to completion, and report the conclusion
-from `report/results.html`. Do not change the frozen protocol or overwrite
-existing results.”
+`./scripts/run-deadline-study.sh`, preserve the saved evidence, and report
+whether either prompt arm changed Eva's diagnostics.”
