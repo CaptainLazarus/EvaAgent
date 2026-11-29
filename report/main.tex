@@ -8,7 +8,18 @@
 \acmConference[CS6215 Course Project]{CS6215 Individual Course Project}{2026}{NUS}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 \newcommand{\authorplaceholder}[1]{\textbf{[#1]}}
+
+% Keep ACM's two-column layout while using the title-case section headings
+% found in the related static-analysis papers.
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.5ex\@plus -1ex \@minus -.2ex}%
+  {2.3ex\@plus .2ex}%
+  {\normalfont\Large\bfseries}}
+\makeatother
 
 \title{Code Context for LLM-Guided Precision Refinement in Frama-C/Eva}
 \author{Aditya Sujith Gudimetla}
@@ -17,104 +28,237 @@
 
 \begin{document}
 \begin{abstract}
-Abstract interpretation computes sound approximations of program behavior
-\cite{cousot77}. Frama-C/Eva applies value analysis to C programs and reports
-alarms when it cannot prove an operation safe. We evaluate whether an LLM can
-use local program context to choose Eva precision directives that remove such
-alarms, and whether a bounded enclosing control-flow block helps more than
-conditions alone. The study compares both prompts against default Eva on 29
-official harness targets from jsmn, mini-gmp, and libmodbus. On the 28 targets
-whose baseline completed, neither prompt changed Eva's diagnostic set: both
-resolved zero warnings and introduced zero new warnings. The result is a
-negative finding for this constrained one-round workflow, not evidence that
-LLMs cannot assist static analysis more generally.
+Static analyzers based on abstract interpretation compute sound
+overapproximations of program behavior, but lost precision can cause alarms
+even when the corresponding property holds on every execution. Eva is Frama-C's
+value analysis for C. It computes sound overapproximations of variable values
+at program points and checks runtime safety properties. Eva reports an alarm
+when it cannot prove an operation safe.
+
+In this paper, we study whether a
+large language model (LLM) can use local program context to select Eva precision
+directives that resolve runtime alarms. We use default Eva as the baseline and
+compare a conditions-only prompt, which supplies the alarm and nearby control
+conditions, with a code-block prompt that adds up to 41 lines from the smallest
+enclosing control statement. The LLM chooses from a fixed action set, a runner
+validates its responses and annotations, and Eva is rerun on each target's
+batch of directives.
+
+Experimentally, we evaluate qwen3-coder-next for one round with at most six
+diagnostic decisions per target on 28 targets from jsmn, mini-gmp, and
+libmodbus. Each setting makes 163 calls, of which 136 target runtime alarms.
+Those calls cover at most 4.3\% of the 3,151 baseline alarm occurrences summed
+across targets. Neither setting resolves or introduces a runtime alarm. The
+27 logical-property calls also leave the reported diagnostics unchanged. The
+code-block setting uses 9.2\% more tokens. These results show no benefit from
+the additional context under this one-round setup and decision budget.
 \end{abstract}
-\keywords{abstract interpretation, Frama-C, Eva, numerical analysis, large language models}
+\keywords{Abstract Interpretation, Frama-C, Eva, numerical analysis, large language models}
 \maketitle
 
 \section{Introduction}
-Abstract interpretation is a mathematical framework for computing sound
-approximations of program behavior~\cite{cousot77}. Static analyzers use
-different abstract domains for different properties; numerical analysis
-approximates the values that program variables can take. Frama-C's Eva plugin
-performs value analysis for C and reports an alarm when its analysis cannot
-establish that an operation is safe~\cite{eva-manual}. Such an alarm can mark
-a possible defect or a loss of precision. Eva offers global precision settings,
-but choosing a more precise analysis requires manual tuning and can increase
-cost even at program locations unrelated to a warning.
+Abstract interpretation uses abstract domains to compute sound approximations
+of program behavior, including numerical and non-numerical
+properties~\cite{cousot77}. Eva, a Frama-C plugin for value analysis,
+approximates the values that variables in a C program can take and reports an
+alarm when it cannot prove a checked operation safe~\cite{eva-manual}.
+An alarm may indicate a real bug, or it may result from a loss of precision in
+the approximation.
 
-This paper tests two related questions: can an LLM choose local Eva directives
-that change the warnings produced by default analysis, and does supplying a
-bounded enclosing \texttt{if}, \texttt{switch}, or loop block improve those
-choices compared with supplying the warning and nearby conditions alone? The
-LLM cannot edit executable C code, assumptions, contracts, or checks. Eva
-remains responsible for validating every analysis result.
+Analysts can adjust Eva's global precision settings, but such adjustments affect
+the analysis broadly and require choosing a suitable tradeoff. Lower precision
+may produce coarser approximations and more alarms. Higher precision can
+recover information but may require more time and memory. Local precision
+directives offer a more targeted way to guide the analysis, although someone
+must still decide which directive to use and where to place it. Prior work
+automates related choices by learning widening
+thresholds~\cite{cha2016thresholds}, optimizing trace
+partitions~\cite{babu2024trace}, searching analyzer
+configurations~\cite{tailor2021,parf2024}, and learning loop-unrolling
+heuristics for Eva~\cite{loupe2025}. These approaches use search or
+task-specific learned policies.
 
-We evaluate the two prompts on 29 official harness targets across three C
-projects. The paired experiment uses the same completed default analyses,
-model, warning budget, and Eva limits in both arms. On 28 paired targets, both
-prompts produce exactly the same diagnostics as default Eva. The extra code
-context therefore shows no measured benefit in this experiment. We report this
-as a result about this model, action set, and budget rather than as a general
-claim about language models.
+Large language models (LLMs) have also been applied to formal analysis tasks.
+Recent work uses them to select heap abstractions for JavaScript and to
+allocate abstract addresses in higher-order control-flow
+analysis~\cite{absintai2026,llmaam2025}. Other work combines symbolic analysis
+reports, including Eva output, with LLMs to generate ACSL
+specifications~\cite{specify2024}. These studies address analysis decisions or
+specification generation, but they do not test whether an LLM can select a
+local Eva precision directive from an alarm and nearby source code. It is also
+unclear whether the code in an enclosing control statement provides useful
+evidence beyond the alarm and its control conditions.
 
-\section{Background}
+We compare a prompt that gives the model an Eva diagnostic and nearby control
+conditions with one that adds up to 41 lines from the smallest enclosing
+control statement. The model
+chooses from five precision actions or stops. A runner validates each response
+and annotation before Eva analyzes the accepted directives in a batch. Our
+contributions are a workflow that connects LLM suggestions to Eva through a
+fixed action set, a comparison of two prompt contexts across official harnesses
+from three codebases, and an analysis of alarms, validation, and cost.
+
+\section{Preliminaries}
+\textbf{Problem definition.} Given a C program, an entry point, and a machine
+model, Eva reports alarms for checked properties that it cannot prove. We
+investigate whether local precision directives can remove baseline runtime
+alarms without introducing new ones. The permitted directives guide Eva's
+analysis and do not assert that an operation is safe. Our symbolic baseline
+is Eva with its default precision settings and no additional local directives.
+We compare the rerun against that baseline for the same target and assumptions.
+
 \subsection{Eva and analysis precision}
-Eva computes an overapproximation of reachable C states and emits alarms when
-it cannot establish a safety property~\cite{eva-manual}. An alarm is not proof
-that an execution fails; conversely, absence of an alarm applies only to the
-configured entry point, machine model, source, and assumptions. This evaluation
-counts Eva runtime alarms and compares their file, line, and message identities.
-It does not adjudicate whether a warning is a true defect or a false positive.
+Eva computes an overapproximation of the reachable states of a C program and
+emits an alarm when it cannot establish a required safety
+property~\cite{eva-manual}. An alarm therefore does not prove that any
+execution violates the property. It may reflect a real defect, or it may arise
+because the overapproximation includes states that no execution can reach.
+Conversely, the absence of an alarm supports conclusions only about the kinds of
+errors that Eva checks, for the analyzed entry point and source code, under the
+configured machine model and assumptions.
 
-Eva's \texttt{-eva-precision} option selects a group of global analysis
-parameters~\cite{eva-manual}. Precision and cost need not increase
-monotonically together, and a global setting is not a warning-specific
-refinement. This deadline evaluation uses Eva's default setting as its baseline;
-it does not compare precision presets 5 or 11. Earlier pilot measurements with
-those presets are not combined with the present prompt comparison because they
-used different harness coverage and a 60-second cutoff.
+Eva's \textit{-eva-precision} option adjusts a group of analysis parameters to
+set a global tradeoff between precision and analysis
+time~\cite{eva-manual}. It does not target a particular alarm.
 
-\subsection{Local precision directives}
-Eva supports annotations that request more precise treatment of selected
-control-flow locations without changing the executable program. State
-partitioning can preserve alternatives that would otherwise be joined;
-\texttt{loop unroll} analyzes a bounded number of iterations separately; and
-widening hints can retain selected thresholds during fixpoint computation
-\cite{eva-manual}. These directives do not make an unsafe operation safe by
-assumption: they ask Eva to refine its overapproximation, after which Eva must
-still establish the property.
+\subsection{Local Precision Directives}
+Eva also supports local annotations that guide its precision without changing
+the program's executable behavior~\cite{eva-manual}. A static split separates
+states according to the values of an expression at the annotation point. A
+dynamic split updates this partition as the expression's value changes. Both
+are intended for integer expressions with a limited number of possible values.
+The \textit{split \textbackslash{}cases} annotation keeps the branches of the
+next \textit{if} or \textit{switch} statement separate, even after the statement
+ends. The \textit{loop unroll} directive analyzes a specified number of initial
+loop iterations separately. When analyzing loops, Eva may use widening to
+extrapolate successive abstract values and help the computation converge,
+which can lose precision. Widening hints give Eva preferred threshold values for
+selected variables, which can reduce this loss. None of these directives tells
+Eva to assume that an operation is safe. Eva must still establish the required
+property for the states that it considers reachable.
 
-The motivating opportunity is relational. If a loop index, a branch tag, and
-an array bound are correlated, a join may discard that correlation. A local
-split on the right condition can preserve it long enough to prove an access
-safe. Finding the relevant condition may require understanding code
-relationships that are not obvious from an alarm's source line. This study
-tests a constrained instance of that idea: can an LLM select a useful
-available directive from warning-local evidence, and does showing the
-enclosing control-flow block improve that selection?
+Local refinement can help when merging states loses a relationship between
+program values. Suppose that one branch sets \textit{off = 0} and
+\textit{idx = 7}, while the other sets \textit{off = 4} and
+\textit{idx = 3}. In both cases, \textit{off + idx} is 7, a valid index into an
+eight-element array. If an analysis merges the branches and tracks each
+variable's possible values independently, it also considers \textit{off = 4}
+with \textit{idx = 7}. It therefore cannot rule out the invalid index 11.
+Keeping the two cases separate through the array access preserves the
+information needed to show that the index is in bounds. To help in this way, a
+split must distinguish the relevant cases before the analysis loses their
+relationship. Identifying a suitable directive may require information beyond
+the alarm's source line. We evaluate each batch of directives by rerunning Eva
+and comparing the reported alarms.
 
-An Eva alarm does not label itself as "pointless." It means the analysis did
-not prove the property under its current abstract state and environment. The
-program may contain a real unsafe behavior, or Eva may have joined states and
-lost a relation needed for a proof. Distinguishing these cases requires
-evidence about reachable values and paths. Telling the model to suppress an
-alarm would not be a sound analysis. The implemented agent instead proposes a
-precision directive and relies on a completed Eva rerun to determine whether
-the proof obligation changes.
+\section{Approach}
+\subsection{Workflow Overview}
+Figure~\ref{fig:workflow} gives an overview of the workflow, which is repeated
+once per target and prompt setting.
 
-\section{Method}
-\subsection{Subjects}
-The source is the pinned Frama-C open-source case-study
-repository~\cite{oscs2026}, revision
-\texttt{4a852abb\allowbreak{}5661b35e\allowbreak{}a69d328f\allowbreak{}cdd50ba8\allowbreak{}764c6990}.
-The 29 targets comprise two jsmn harnesses, 25 mini-gmp operation-test
-drivers, and two libmodbus harnesses. These are 29 analysis entry points across
-three projects, not 29 independent libraries or a proof of whole-library
-coverage. Each harness uses its prepared sources, contracts, stubs, and
-annotations. jsmn and mini-gmp use the 32-bit x86 model; libmodbus uses x86-64.
-The mini-gmp test drivers use the upstream test entry point and model selected
-GMP reference operations with the case-study contracts.
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.42cm and 0.55cm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              minimum height=1.05cm, text width=3.45cm, inner sep=4pt, fill=gray!8},
+  sym/.style={box, fill=blue!10},
+  llm/.style={box, fill=orange!20},
+  arr/.style={-{Stealth[length=4pt]}, thick}
+]
+\node[sym] (a) {1. Default Eva\\baseline diagnostics};
+\node[box, right=of a] (b) {2. Select at most 6 diagnostics\\per target, in source order};
+\node[box, right=of b] (c) {3. Build prompt\\conditions only or enclosing code\\up to 41 lines};
+\node[llm, right=of c] (d) {4. LLM decision\\qwen3-coder-next\\JSON action or stop};
+\node[box, below=0.72cm of d] (e) {5. Validate response\\schema, candidate, action};
+\node[box, left=of e] (f) {6. Deduplicate and render\\preserve executable C tokens};
+\node[box, left=of f] (g) {7. Frama-C parse check\\reject invalid annotations};
+\node[box, left=of g] (h) {8. Batch Eva rerun, then\\compare alarm sets\\file, line, message};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
+\draw[arr] (d)--(e); \draw[arr] (e)--(f); \draw[arr] (f)--(g);
+\draw[arr] (g)--(h);
+\end{tikzpicture}
+\caption{Workflow for one target and prompt setting. Blue marks the baseline
+Eva analysis, orange the model call, and grey the runner steps, including the
+batch Eva rerun and alarm comparison. Rejected and duplicate proposals are
+logged. The model receives no rerun feedback.}
+\label{fig:workflow}
+\end{figure*}
+
+\subsection{Design Rationale}
+We designed and implemented the action set, both prompt formats, response
+schema, validator and renderer, batch runner, and alarm matcher for this
+project. The design draws on
+ABSINT-AI's bounded interface for sound analysis~\cite{absintai2026}, and on
+Eva refiners Parf~\cite{parf2024} and Loupe~\cite{loupe2025}. Those methods use
+agents or learned policies to choose heap abstractions or analysis parameters.
+Here, a prompted model chooses a local Eva directive from an alarm and source
+context.
+
+\subsection{Design Iterations}
+The first version was a pilot using a conditions-only prompt, one harness per
+project, up to three refinement rounds, and a 60-second Eva limit. Its results
+varied between trajectories, with some alarm reductions, and motivated the
+broader harness set, the 300-second limit, and the code-block prompt comparison.
+The paired version fixed one model and one round with at most six decisions per
+target. This made the prompt-context comparison easier to interpret, while
+removing the iterative prompting available in the pilot. The results do not
+determine whether that restriction explains the different outcomes.
+
+\subsection{Prompt Settings and Refinement}
+We compare two prompt settings. The conditions-only prompt contains the Eva
+diagnostic, the source statement at its location, up to 24 nearby control
+conditions, the identifiers and integer constants in those conditions, and
+the permitted loop-unrolling amounts. The runner selects the closest candidates
+within approximately 80 lines of the diagnostic. The code-block prompt adds up to 41
+numbered source lines from the smallest enclosing control statement,
+including its condition and body if they fit. If the statement exceeds 41
+lines, the excerpt keeps its header and the last 40 lines ending at the
+warning when the warning is at least 40 lines below the header. Otherwise, it
+keeps the first 41 lines of the statement. Omitted spans are marked with
+ellipses. If no control statement encloses the warning, the runner uses the
+smallest enclosing brace-delimited
+block, or the source file if no such block exists. An oversized fallback
+excerpt is centered on the warning. The excerpt may omit declarations,
+callers, and surrounding code.
+
+Both settings use \textit{qwen3-coder-next}, with one trajectory and one
+refinement round for each eligible target. We select at most six diagnostics
+per target in stable source order. The selected diagnostics include runtime
+alarms and logical properties. For each decision, the model chooses one of five precision actions (a static
+split, a dynamic split, a split of conditional or \textit{switch} cases, loop
+unrolling, or a widening hint) or chooses to stop. It returns a structured JSON
+response identifying a detected candidate. We request at most 4,096 output
+tokens and leave reasoning effort unset because the configured model does not advertise support for this parameter.
+
+A runner validates each response against the schema, candidate identifiers,
+and permitted action parameters. For a non-stop action, it checks for a
+duplicate directive, renders the annotation on a temporary source copy, and
+asks Frama-C to parse the edited source. It logs invalid responses, duplicate
+proposals, and parser rejections. Eva reruns once on the batch of accepted
+directives, using the same 300-second and 2,048 MiB limits in both settings.
+The model receives no feedback from this rerun. The runner verifies that
+executable C tokens remain unchanged and inserts annotations on the candidate's
+existing source line.
+
+\section{Experimental Evaluation}\label{sec:results}
+We evaluate whether directives selected from either prompt resolve runtime
+alarms from default Eva without introducing new ones. We also compare whether
+adding code from the enclosing control statement changes this outcome relative
+to nearby conditions alone. We expected the additional code to show how nearby
+variables are updated and used. We report resolved and new alarms separately.
+Token use, refinement time, and validation failures are secondary measures.
+
+\subsection{Subjects and Setup}
+We use analysis targets from the Frama-C open-source case-study
+repository~\cite{oscs2026}. The 29 targets comprise
+two jsmn harnesses, 25 mini-gmp operation-test drivers, and two libmodbus
+harnesses (Table~\ref{tab:subjects}). Each uses the repository's prepared
+sources, contracts, stubs, and annotations. We use a 32-bit x86 machine model
+for jsmn and mini-gmp and an x86-64 model for libmodbus. The mini-gmp drivers
+use the upstream test entry point, and case-study contracts model selected
+reference operations from full GMP. We do not analyze the implementations of
+those operations.
 
 \begin{table}[t]
 \centering\small
@@ -131,473 +275,347 @@ libmodbus & random client, unit server & 2 & protocol paths \\
 \end{tabular}
 \end{table}
 
-Each target analyzes only functions reachable from its harness entry point.
-The harnesses may overlap and are not disjoint partitions of a library, so
-their alarm totals are not counts of unique library defects. mini-gmp's
-contracts abstract the full-GMP reference operations; the experiment does
-not analyze those reference implementations.
+Each target analyzes functions reachable from its harness entry point. Targets
+may share code, so summed alarm counts do not represent unique alarms or
+defects. The targets do not cover every public entry point and are not 29 independent subjects. Using prepared configurations supports reproducibility
+but limits how far the results generalize.
 
-Each default analysis runs once with a 300-second wall-time limit and a 2048
-MiB per-process virtual address-space limit. Twenty-eight targets complete;
-the default analysis of mini-gmp's reuse test times out. Its result is retained
-as a timeout and excluded from prompt comparison. The 28 completed default
-results are copied unchanged to both prompt arms.
-
-The configuration keeps the machine model, source snapshot, existing
-annotations, contracts, stubs, and harness fixed between baseline and LLM
-runs. It does not reconstruct each project's build system or analyze each
-library from every possible public entry point. Instead, it uses the official
-Frama-C analysis targets and their prepared assumptions. This makes the test
-bounded and reproducible while limiting external validity. Test programs are
-analyzed statically; the C test executables are not run by this experiment.
-
-\subsection{Prompt arms and refinement}
-Both arms use the configured model \texttt{qwen3-coder-next}, one trajectory,
-one refinement round, and at most six warning decisions per target. The
-conditions-only arm supplies the Eva diagnostic, the source statement at its
-location, up to 24 nearby control conditions, identifiers and integer
-constants in those conditions, and the permitted loop-unroll amounts. The
-bounded-code arm supplies the same information plus at most 41 numbered source
-lines from the smallest enclosing control statement, including its condition
-and body when they fit. It may omit declarations, callers, and surrounding
-code. Warnings are selected in stable source order; six decisions per target
-do not cover all alarms in these test drivers.
-
-The model chooses among six actions: split abstract states, dynamically split
-states, preserve switch cases, unroll a loop, add a widening hint, or stop. It
-must return a structured JSON decision naming a detected candidate. The
-runner validates the decision, checks a proposed annotation with Frama-C, adds
-valid unique directives to a temporary source copy, and reruns Eva once for
-the batch. Invalid responses and parser rejections are recorded. Eva's
-diagnostic identities after rerun are compared with the shared default
-baseline. A directive is not counted as a success unless Eva completes and
-the warning is absent.
-
-The requested output limit is 4096 tokens. Reasoning effort is unset because
-the configured model does not advertise that parameter. The 300-second Eva
-limit and 2048 MiB address-space cap apply equally to both prompt arms. The
-runner records source hashes, commands, prompts, responses, token usage,
-analysis logs, and peak resident memory. Peak resident memory is distinct from
-the configured virtual address-space limit.
-
-\subsection{Initial pilot}
-An initial pilot compared default Eva, fixed precision 5 and 11, and one
-conditions-only LLM workflow on one selected harness from each project. It
-used three fixed repetitions and three LLM trajectories per harness, but
-imposed a 60-second cutoff on every Eva analysis. The requested model was
-\texttt{x-test-2} at low reasoning effort; the service reported
-\texttt{deepseek-v4.1-flash-1017}. This pilot informed the follow-up design but
-is not pooled with it: the model, harness coverage, prompt arm, and resource
-cutoff differ.
-
-The pilot suggested a potentially useful but unstable jsmn result: one LLM
-trajectory reduced alarms from 55 to 44, while the median remained 55. The
-mini-gmp median did not change, and the libmodbus median fell by one alarm.
-High-precision runs timed out in five of the six project/precision
-combinations. We therefore expanded the harness set and tested whether
-providing actual control-flow code would improve the LLM's local choices; the
-pilot's incomplete high-precision runs are not treated as completed baselines.
+We run Frama-C 33.0 and default Eva once per target with a 300-second wall-time limit and a
+2,048 MiB per-process virtual address-space limit. It completes on 28 targets.
+We exclude the mini-gmp reuse target, whose analysis times out. Both prompt
+settings use the same 28 default results. They also use the same source
+snapshot, machine model, harnesses, contracts, stubs, and existing annotations
+as the corresponding default analysis. The C test programs are not executed.
 
 \subsection{Measures}
-For each target, we record the baseline and final alarm counts, resolved and
-new diagnostic identities, completed or failed analyses, model-call validity,
-number of applied directives, wall time, and token usage. The primary outcome
-is whether Eva's diagnostic set changes relative to default. Alarm counts are
-an analysis workload measure, not a false-positive rate. This is a single
-paired trajectory, so the results are descriptive and do not estimate
-run-to-run variability.
+Our primary measures are the numbers of baseline runtime alarms resolved and
+new runtime alarms introduced. We match alarms using the exact tuple of relative file path, source line, and
+message, after canonicalizing temporary worktree paths. The inline annotations
+preserve physical line numbers.
+An alarm counts as resolved only if the final analysis completes and the
+baseline alarm is absent. Since directives are applied in batches, we do not
+attribute changes to individual directives. We report resolved and new alarms
+separately and do not count a net decrease alone as success. Alarm counts do
+not measure false-positive rates, and we do not classify alarms as true
+defects or false positives.
 
-\subsection{Research questions}
-\textbf{RQ1:} Does the constrained LLM workflow change Eva's runtime-warning
-set relative to default analysis? \textbf{RQ2:} Does bounded enclosing code
-improve the model's choices compared with the warning and control conditions
-alone? \textbf{RQ3:} What time, token, and action-validation costs accompany
-those choices? The working expectation for RQ2 was that a code block would
-show how condition variables are updated and used, helping the model select a
-split or loop directive that the condition list alone could not justify. We
-evaluate that expectation by directly comparing final diagnostic identities,
-not by judging the model's prose explanations.
+We also record alarm counts, analysis completion, response and annotation
+failures, applied directives, wall time, token use, and peak resident memory.
+The runner saves source hashes, commands, prompts, responses, and analysis
+logs. With one run per target and prompt setting, the results are descriptive
+and do not estimate variation between runs.
 
-\section{Results}
-\subsection{Initial pilot}
+\subsection{Pilot Results}
+Before the paired experiment, we compared default Eva, precision levels 5 and
+11, and a conditions-only LLM workflow on one harness from each project. We
+ran each fixed configuration three times and collected three LLM trajectories
+per harness, each allowing up to three rounds and 36 model calls. Every Eva
+analysis had a 60-second limit. The API reported the model as
+\textit{deepseek-\allowbreak{}v4.1-\allowbreak{}flash-\allowbreak{}1017}.
+Table~\ref{tab:pilot} summarizes the pilot results.
+
+LLM results varied between trajectories. For jsmn, the baseline had 55
+runtime alarms. The best trajectory ended with 44, down 11 runtime alarms
+from baseline. It resolved 12 diagnostics in total, 11 runtime alarms and one
+logical-property diagnostic, and introduced no new diagnostics. The other two
+trajectories retained 55 runtime alarms and each introduced one new
+logical-property diagnostic. For libmodbus, with 57 baseline runtime alarms,
+the final counts were 56, 53, and 56. The best trajectory resolved four
+runtime alarms and introduced none. Each of the other two trajectories resolved one runtime alarm, reducing the
+count from 57 to 56. One of them also introduced a logical-property diagnostic;
+the other introduced no new diagnostics. All mini-gmp trajectories retained
+the baseline's 77 runtime alarms and had 13 unresolved logical properties.
+Median full-workflow time was 428 to 443 seconds, compared with median default
+analysis times of 2.83 to 17.40 seconds. Full-workflow time is the default
+analysis median plus the LLM refinement time. Across all trajectories, the
+workflow made 324 calls and reported 1,113,472 tokens.
+
+Precision 11 timed out on all three harnesses, and precision 5 timed out on
+mini-gmp and libmodbus. On jsmn, precision 5 reduced the alarm count from 55
+to 28, but reached statements also fell from 1,215 to 1,099 out of 1,219. We
+therefore do not interpret the lower count alone as an improvement. The pilot
+motivated a broader set of targets, a longer time limit, and a test of
+additional code context. Its model, coverage, and limits differed, so we do
+not combine its results with the paired experiment.
+
 \input{pilot-table}
 
-The best jsmn LLM trajectory resolved 12 baseline diagnostics, but two other
-trajectories ended at the default alarm count. In libmodbus, the three final
-LLM counts were 56, 53, and 56 from a baseline of 57. The best trajectory
-resolved four baseline diagnostics and introduced none; another resolved one
-and introduced one, leaving a net count of 56. All three mini-gmp trajectories
-ended at 77 runtime alarms and 13 unresolved logical properties. Median LLM
-workflow times were 428--443 seconds, while default analysis medians ranged
-from 2.83 to 17.40 seconds. The pilot therefore suggested little repeatable
-benefit for a substantial runtime cost.
-
-Precision 11 timed out in all three pilot projects. Precision 5 timed out in
-mini-gmp and libmodbus. These censored runs do not establish that those
-precisions cannot complete. The initial 60-second cutoff was too short for
-some useful Eva analyses, motivating the five-minute cap in the follow-up.
-We also attempted a larger matrix with default, precision 5, and precision 11
-for all 29 targets, three repetitions per setting, and no wall-time cutoff.
-This plan required 261 fixed Eva runs before its LLM phase. After roughly
-three hours, only 61 result records were available: 49 completed, 11 were
-failed, and one was marked interrupted. Four failures explicitly reported an
-allocation failure in Eva's OCaml runtime; several other active analyses had
-been running for hours. We stopped that matrix to meet the submission
-deadline, preserved its partial evidence, and excluded it from the reported
-prompt comparison. Its failures are not attributed solely to the 2 GiB cap:
-the configured limit is virtual address space, while the failure record does
-not reveal the exact allocation requirement.
-The pilot's jsmn precision-5 result reduced alarm count from 55 to 28, but Eva
-also reported fewer reached statements (1,099/1,219 versus 1,215/1,219 under
-default). Without an independent reachability oracle, the study cannot tell
-whether the reduction excludes only infeasible states. We therefore treat the
-alarm drop as an outcome to inspect, not as proof of improved bug detection.
-The pilot also implemented an escalation policy that ran default, precision
-5, and precision 11 in sequence. Since its final result is simply the best
-available count among those runs, it is not an independent analysis strategy
-and is omitted from the comparison table.
-
-Each pilot trajectory allowed up to three rounds and 36 model calls. Across
-the three projects, it made 324 calls and used 1,113,472 reported tokens. The
-LLM phase typically took about seven minutes per harness, compared with
-seconds for default Eva. The early low-reasoning model sometimes exhausted its
-output budget without returning a usable action, and the runner rejected
-directives that failed schema or parser checks. These problems motivated the
-bounded action space and strict validation retained in the follow-up, while
-the selected code-context comparison tests whether a more informative prompt
-is enough to improve the analysis outcome.
-
-\subsection{Paired prompt-context results}
+\subsection{Paired Results}
+\subsubsection{Alarm Outcomes}
 \input{prompt-comparison/prompt-comparison-table}
+
+Default Eva reports 3,151 runtime alarms summed across the 28 completed targets
+(Table~\ref{tab:prompt-context}). All final analyses complete under both prompt
+settings. Neither setting resolves a baseline runtime alarm or introduces a new
+one. Adding the enclosing code produces no observed improvement in these alarm
+outcomes. The baselines also
+contain 514 logical-property diagnostics summed across targets. The 27 model
+calls directed at logical properties resolve none and introduce none under
+either prompt setting.
+
+\subsubsection{Model Decisions and Cost}
+\input{prompt-comparison/prompt-decision-table}
 \input{prompt-comparison/prompt-action-table}
+\begin{table}[t]
+\centering\small
+\caption{Response and action validation failures across both prompt settings.}
+\label{tab:failures}
+\begin{tabular}{p{0.76\columnwidth}r}
+\toprule
+Failure type & Count \\
+\midrule
+Missing \textit{expected\_effect} field & 59 \\
+Split outside allowed condition or identifiers & 24 \\
+Candidate identifier absent from prompt & 23 \\
+No parseable JSON & 16 \\
+Other validation failures & 11 \\
+\midrule
+Total & 133 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Across the 28 paired targets, the default, conditions-only, and bounded-code
-analyses report 3,151 runtime alarms in total across the harness runs. In each
-prompt arm, zero baseline diagnostics are resolved and zero new diagnostics
-appear. All 28 final Eva runs complete. The remaining target, mini-gmp reuse,
-has no LLM result because its default analysis timed out at 300 seconds.
-Figure~\ref{fig:outcomes} shows the target-level outcome counts.
+Each of the two settings makes 163 calls: 136 target runtime alarms and 27
+target logical properties. Thus, the runtime-alarm decisions cover 136 of the
+3,151 summed baseline alarm occurrences, or 4.3\%.
+Table~\ref{tab:decision-outcomes} gives mutually exclusive outcomes that sum to
+the call total. Response or action validation fails for 60 conditions-only
+decisions (36.8\%) and 73 code-block decisions (44.8\%). Table~\ref{tab:failures}
+shows the 133 failures across both settings. Eva's annotation parser rejects three additional
+proposals per setting. The action counts in Table~\ref{tab:actions} include
+duplicate directives and parser rejections but exclude responses that fail
+action validation. The code-block setting selects loop unrolling 16 times and
+switch-case partitioning 10 times, compared with 10 and 18 times, respectively,
+under the conditions-only setting.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{prompt-comparison/prompt-context-outcomes.pdf}
-\caption{Change in runtime-alarm count relative to default for each prompt arm.
-All 28 completed targets retain the same alarm count.}
-\label{fig:outcomes}
-\end{figure}
+In all 163 pairs, both calls target the same warning. Both responses are valid
+in 62 pairs. Among these, the selected action, candidate, and parameters all
+match in 14 pairs, and the remaining 48 pairs differ. The requests do not set a
+temperature, and each prompt is run only once per target. The responses
+therefore differ, but this does not establish that the added code caused the
+difference.
 
-The model made 163 calls per arm. In the bounded-code arm, 75 unique
-directives passed validation and were applied, 12 repeated directives were
-duplicates, and three annotations were rejected by the parser. In the
-conditions-only arm, 82 unique directives were applied, 17 were duplicates,
-and three were parser-rejected. However, 73 of 163 bounded-code decisions and
-60 of 163 conditions-only decisions failed response or action validation.
-Table~\ref{tab:actions} shows the action categories among the valid responses.
-Neither arm changed a single Eva diagnostic set. The extra code context also
-did not make the returned directives more effective under this budget.
+For a jsmn uninitialized-value alarm at line 173, the prompt with nearby
+conditions selected a split on the guard. With added code, the model
+selected \textit{split\_cases} for the same candidate. Both directives
+passed validation and were applied, but neither batch changed the alarm set. In
+another jsmn decision, the model omitted the required
+\textit{expected\_effect} field and was rejected before Eva ran.
 
-Across both arms, 326 requests yielded 193 valid structured actions and 133
-invalid decisions. Fifty-nine responses omitted the required
-\texttt{expected\_effect} field; 24 named split expressions outside a
-candidate condition and its identifiers; 23 referred to candidate identifiers
-not present in the prompt; 16 did not contain a parseable JSON object; and 11
-failed other validation rules. Six more directives passed the response schema
-but failed Eva's annotation parser. These failures did not count as warning
-reductions. The 28 final analyses that completed successfully are not the same
-as 28 successful LLM decisions for every warning.
+The line-173 alarm concerns a possible read of an uninitialized token field
+when incrementing its size. The candidate guard checks whether the parser's
+parent index is not minus one. The conditions-only response proposed a static
+split on that guard, while the code-block response chose to separate its
+branches. Both prompts produced valid but different choices for the same
+diagnostic. Neither batch changed the reported
+alarm. Since each batch also contained other directives, the records do not
+isolate the effect of either individual choice.
 
-The bounded-code arm consumed 334,603 model tokens and 682 seconds of
-refinement time; the conditions-only arm consumed 306,493 tokens and 688
-seconds. These totals exclude the shared default-analysis time. The additional
-context increased token use without reducing warnings or workflow time. The
-measurements do not show that the model ignored the code: it did apply
-validated directives. Rather, those directives did not alter Eva's reported
-diagnostics in the analyzed targets.
+The code-block setting uses 334,603 tokens. The conditions-only setting uses
+306,493, a difference of 28,110 tokens (9.2\%). Refinement takes 682.422
+seconds in the code-block setting and 687.573 seconds in the conditions-only
+setting. These times exclude the shared default analyses. With
+one run per target and no randomized execution order, the time difference is
+descriptive and is not evidence of a speedup.
 
-The bounded-code prompt used 28,110 more tokens, a 9.2\% increase over the
-conditions-only prompt, while its aggregate refinement time was about five
-seconds lower. With one trajectory and no randomized execution-order design,
-this small timing difference is not evidence of a speedup. Both arms' invalid
-decision rates were high: 73/163 (44.8\%) for bounded code and 60/163 (36.8\%)
-for conditions only. Common validation failures included missing
-\texttt{expected\_effect} text, candidate identifiers not present in the
-prompt, and split expressions outside the selected condition or identifiers.
-Three proposals per arm also failed Eva's parser check. The extra context
-therefore did not make the model more reliable in returning an admissible
-action.
+\subsubsection{Pipeline Positive Control}
+We ran a manual positive control on a constructed C fixture with Frama-C 33.0,
+a 60-second Eva limit, and a 2,048 MiB address-space limit. Default Eva reports
+one unknown assertion and no runtime alarms. The manually selected
+\textit{split\_cases} annotation passes the pipeline and Eva proves the
+assertion without new diagnostics. No LLM decision is involved. This shows
+that the pipeline can register a useful directive for a constructed logical
+property. It does not show that an available directive can resolve a runtime
+alarm in the case-study targets.
 
-One representative bounded-code decision targeted a signed-overflow alarm at
-a parser counter increment. The model selected \texttt{split\_cases} on the
-enclosing switch, predicted that keeping the cases separate would establish a
-tighter counter bound, and the annotation passed the parser. Eva completed the
-rerun but retained the same alarm set. This is evidence that the workflow
-applied its proposed analysis change, but not that the alarm was false or that
-the expected abstract-state relation was actually recovered. The same
-distinction holds across the aggregate: 75 unique bounded-code directives and
-82 conditions-only directives were applied, yet no diagnostic identity
-changed.
+The fixture draws an integer between zero and one and assigns a second integer
+to zero or one according to the first. It then asserts that the two integers
+are equal. Without the split, Eva reports the assertion as unknown. The manual
+directive keeps the branches of the conditional separate, and the rerun proves
+the assertion. This controlled example demonstrates that the comparison can
+observe a change when a suitable directive is supplied. It does not establish
+whether the model would select that directive or whether this mechanism is
+adequate for any of the case-study runtime alarms.
 
-\subsection{Interpretation}
-This experiment answers a narrow practical question. Under a one-round budget
-of at most six warnings per harness, adding a bounded control-flow block did
-not improve on the conditions-only prompt, and neither prompt improved on
-default Eva. The model often returned invalid or unsupported actions, and the
-valid actions did not change the warning sets. Continuing to repeat this same
-workflow is not justified by these results.
 
-The result does not establish that LLMs cannot recognize useful relations in
-programs. The model sees only selected warning-local context and chooses from
-a small menu of existing Eva directives. The study does not test whole-function
-reasoning, an expert-selected refinement, a deterministic local heuristic,
-starting from precision 5 or 11, or whether a resolved warning corresponds to
-a real false positive. Those would be different research questions.
+\subsection{Discussion and Future Work}
+The LLM workflow adds model calls, annotation checks, and an Eva rerun to the
+default analysis. In the paired experiment this added cost produced no runtime
+alarm reduction, so the results do not support it as a quick way to improve
+default Eva. Increasing global precision is another way to seek better
+precision without model calls, but it also consumes analysis time and memory.
+The pilot cannot establish which approach is better: precision 5 produced fewer
+jsmn alarms while reaching fewer statements, and most higher-precision pilot
+runs timed out. A comparison under the same limits would be needed.
 
-The unchanged outcomes have several plausible explanations, none isolated by
-the current data. A chosen split may concern a condition that does not control
-the lost relation; a local directive may be too weak to recover information
-lost earlier in a loop; the property may depend on a contract or input bound
-outside the excerpt; or the alarm may correspond to feasible behavior. The
-model's natural-language diagnosis does not distinguish these possibilities,
-and Eva's unchanged result gives no direct account of which abstract state
-caused the warning. The study establishes that the workflow failed to change
-its outputs, not why each individual directive failed.
+Local guidance could nevertheless be useful if it preserves information near
+an alarm without paying the cost of higher precision throughout the program.
+An effective model might help an analyst select where to apply that guidance.
+Our results do not establish such a benefit, and a fair comparison would need
+to measure total time, model usage, alarm changes, and reached statements for
+both local refinement and configured Eva baselines.
 
-The model's first task was to select an action from a restricted schema, but
-many responses failed that schema or named candidates and expressions that
-were not available. This matters because an LLM suggestion is useful only if
-it is both actionable and has an effect after analysis. In the bounded-code
-arm, almost half of the responses were invalid; a larger excerpt did not fix
-that reliability problem. Parser validation prevented malformed annotations
-from reaching the main Eva analysis, while diagnostic comparison prevented
-unchanged results from being counted as successful refinements.
+We do not know why the directives failed to change the reported alarms. A
+directive might target a condition unrelated to the lost
+information or take effect too late to preserve it. A local directive might
+also be insufficient. Establishing safety could depend on information outside
+the excerpt, such as an input bound or contract, or an alarm could correspond
+to a feasible error. The model's explanations cannot distinguish among these
+possibilities.
 
-The follow-up is deliberately a one-shot experiment. Eva reruns after the
-batch, but the model does not receive the resulting diagnostic differences
-for another decision round. Thus it evaluates prompt context for initial
-action selection, not an iterative agent that learns from Eva's feedback. This
-design makes the two prompt arms quick to compare, but leaves open whether
-later rounds could repair a weak first choice. The pilot allowed three rounds,
-yet its results did not show a stable benefit that would justify repeating the
-larger token and runtime budget under the deadline.
+The results also show why model responses and analysis outcomes should be
+assessed separately. A response may offer a plausible explanation or pass
+validation without changing the reported alarms. These findings apply to this
+combination of model, prompts, validator, available actions, and decision
+budget. They do not show that additional context or language models cannot
+help with precision refinement.
 
-The comparison with adaptive precision work suggests why a warning and a code
-excerpt may be insufficient evidence for choosing a directive. A source
-condition says which values are syntactically tested; it does not say which
-values Eva propagated to that point, which relation was lost at a join, or
-whether the alarm path is feasible. A more informed choice would need analysis
-feedback such as abstract value ranges, the relevant predecessor paths, a
-counterexample or witness when available, and a clear objective for trading
-precision against time. These are not interchangeable forms of context: a
-longer code excerpt improves visibility of program structure, while abstract
-states and path evidence describe the analysis state that the refinement is
-supposed to improve.
+Between 36.8\% and 44.8\% of decisions fail response or action validation,
+before Eva's annotation parser sees them. The most common failure is a missing
+\textit{expected\_effect} field (Table~\ref{tab:failures}). This is a schema
+failure rather than a measured failure of the proposed refinement. The runner
+applies 82 unique directives with conditions only and 75 with code blocks,
+including directives for logical properties. The experiment therefore tests
+the model's directive choices on a smaller subset than the call counts alone
+suggest. We cannot tell whether longer prompts or their added context caused
+the difference in validation failures.
 
-The results also separate three possible meanings of ``help.'' A model can
-produce a plausible explanation, emit a syntactically valid directive, or
-improve an analysis outcome. This runner records all three stages separately:
-its response contains a rationale and action, validators determine whether the
-action can be applied, and the completed Eva rerun determines whether the
-diagnostics change. In the bounded-code arm, some directives passed the first
-two stages but none passed the outcome test. A future system should therefore
-optimize for analyzer-verified outcomes and resource cost, rather than
-plausibility or the number of directives proposed. If a new warning appears
-or a targeted warning remains, that result should be supplied to the next
-decision rather than treated as success or silently discarded.
-
-This evidence chain also affects how an alarm reduction should be interpreted.
-Eva is a sound over-approximate analysis under its configured model and
-assumptions, so retaining an alarm can mean a real unsafe path or insufficient
-precision. Removing an alarm after a precision change means Eva proved the
-property under that configuration; it does not by itself show that the change
-found a bug, improved coverage, or preserved every intended behavior. The
-pilot's precision-5 jsmn run illustrates the ambiguity: its alarm count fell
-from 55 to 28, but the analyzer also reported fewer reached statements than
-the default run. Without checking why those states became unreachable, the
-count alone cannot establish that precision 5 is better for the intended
-verification task. The follow-up avoids making that claim and reports exact
-diagnostic-set changes, which were zero.
-
-Consequently, the strongest conclusion is operational. Under the tested
-limits, this model-prompt-validator pipeline did not deliver a measurable
-warning improvement, and the larger local excerpt did not help it choose
-better actions. The result makes this particular prompt-only workflow a poor
-use of additional analysis time for these targets. It leaves open whether an
-adaptive method with Eva-state feedback, a learned policy, or a better-defined
-verification objective can make local precision selection worthwhile. Those
-approaches have a different source of guidance from the extra text tested
-here and require their own controlled evaluation.
-
-\subsection{What a stronger context experiment would require}
-Sending an entire function or a larger code block is a plausible next test,
-but it is not necessary for this submission. The current bounded-code prompt
-already adds the selected control statement's condition and body; it produces
-no change in warning sets and raises token use. Expanding context without
-changing the action-selection or validation problem would not address the high
-invalid-decision rate.
-
-An AST could represent nesting and control structure more reliably than raw
-text, but syntax alone does not reveal the abstract values or path relations
-Eva computed. A more targeted future input could pair a control-flow slice
-with Eva's variable ranges at the alarm, relevant assignments along the path,
-and any available counterexample information. Such evidence would let a model
-explain which relation is missing and choose a directive accordingly. That
-would be a materially different experiment; this study does not claim that an
-AST or full-function prompt was evaluated. Given the zero diagnostic changes
-in both arms, we do not run that additional experiment for this submission.
+\textbf{Next steps.} First, manually choose or systematically enumerate directives for the
+case-study runtime alarms. This will show whether the action set can resolve an
+alarm without an LLM. If it can, provide Eva value ranges and relevant
+assignments to the model, then return rerun results across multiple rounds.
+Repeat runs and track reached statements as well as alarms.
 
 \section{Related Work}
-Automatic precision selection predates this study. Learning widening
-thresholds targets a particular analysis mechanism~\cite{cha2016thresholds};
-Bayesian optimization learns where to spend analysis
-sensitivity~\cite{oh2015bayesian}; TAILOR searches configurations under a
-resource budget~\cite{tailor2021}; and Parf searches Eva's parameter space
-using analysis feedback~\cite{parf2024}. Loupe learns loop-unrolling
-heuristics~\cite{loupe2025}, while trace partitioning has also been
-formulated as an optimization problem~\cite{babu2024trace}. These methods
-provide algorithmic strategies for selecting precision settings. They are
-stronger adaptive-configuration comparators than a fixed global precision,
-but are not evaluated here. The present study instead asks whether a language
-model can select a local directive from a warning and source context.
+Prior work automates several kinds of precision decisions. Cha et al. learn
+strategies for choosing widening thresholds~\cite{cha2016thresholds}, while
+Babu et al. formulate trace partitioning as an optimization
+problem~\cite{babu2024trace}. TAILOR searches abstract-interpreter
+configurations using a cost function that penalizes unverified assertions and
+analysis time under a user-specified resource limit~\cite{tailor2021}. Oh et
+al. use Bayesian optimization to learn where to apply flow and context
+sensitivity. Their learned analysis answers 75\% of queries requiring that
+sensitivity at about 3.3 times the cost of an insensitive baseline. Applying
+full sensitivity costs 40 times or more than the baseline in their
+evaluation~\cite{oh2015bayesian}.
 
-The useful mechanism in these configuration papers is the connection between
-a candidate precision choice and a measured analysis outcome. TAILOR treats
-an abstract interpreter's configuration as a search space and looks for
-settings that satisfy a user objective under code and resource constraints.
-Its objective makes analysis cost part of the choice, rather than asking for
-maximum precision at any cost~\cite{tailor2021}. Oh, Yang, and Yi use Bayesian
-optimization to learn where a program analysis should apply expensive
-flow- and context-sensitive treatment. Their learned policy answers 75\% of
-the queries that require sensitivity at 3.3 times the baseline cost; applying
-full sensitivity to all code costs over 40 times the baseline in their
-evaluation~\cite{oh2015bayesian}. In both cases, the improvement comes from
-selectively allocating a known analysis resource against an explicit
-objective. These results do not establish that an LLM prompt will select Eva
-directives well; they show what an adaptive precision method can measure and
-optimize.
+Two studies also target Frama-C/Eva. Parf iteratively samples and refines
+analysis parameters using intermediate results. On 37 repositories from the
+Frama-C Open Source Case Studies, it reports a best or tied-best result on 34
+and an exclusively best result on 12. Results within 1\% of the lowest alarm
+count are treated as ties. The Expert baseline also obtained a best result on
+23 repositories. The results need runtime context: the compared strategies
+had one hour per benchmark, while Parf ran twice for 30 minutes, retained the
+better result, and used four parallel processes. Parf's repositories come from
+the same case-study collection used here, although this evaluation uses only
+three of its projects~\cite{parf2024,oscs2026}. Loupe trains a graph neural network to
+select loop-unrolling decisions using analysis-generated labels. Against Eva's
+built-in heuristic on real-world programs, its best model reduces false
+alarms by 1.5 times and improves analysis performance by 56\%~\cite{loupe2025}.
+These systems use repeated search or a learned decision rule tied to analysis
+outcomes, unlike the one-round warning-local prompt tested here.
 
-Parf is especially close in analyzer and purpose. It repeatedly samples and
-refines Eva parameter configurations using intermediate analysis results,
-with a time budget. Across 37 repositories, its evaluation reports the lowest
-false-positive count on 34 and an exclusively best result on 12, relative to
-the compared strategies~\cite{parf2024}. Loupe takes another route: it trains
-a graph neural network over graph-based program representations to predict
-selective loop-unrolling decisions, using labels automatically obtained from
-static-analysis runs. Its reported evaluation reduces false alarms by 1.5
-times and improves analysis performance by 56\% over Eva's built-in
-unrolling heuristic~\cite{loupe2025}. Unlike our LLM, these systems have a
-repeated search or trained decision rule tied to analysis outcomes or
-analysis-derived labels. Their results are not directly comparable to ours:
-they use different benchmarks, objectives, and success measures, and they do
-not test this warning-local prompt.
+Language models have also been used to guide analysis precision. ABSINT-AI
+selects per-object heap abstractions for JavaScript through a bounded interface
+that preserves soundness. Its evaluation reports up to 34\% fewer false
+positives than fixed heap abstractions, with agentic interaction outperforming
+non-agentic predictions by 25\%~\cite{absintai2026}. LLMAAM uses a model to
+choose abstract addresses in higher-order control-flow analysis. Its prompt
+contains the analyzer's abstract state rather than the target program, and its
+preliminary evaluation covers four micro-benchmarks~\cite{llmaam2025}. For a
+different task, Granberry et al. combine symbolic methods, including Eva
+reports, with language-model prompts to synthesize ACSL
+specifications~\cite{specify2024}. Our study instead tests whether local
+source context helps a model select Eva precision directives in one round.
 
-This comparison clarifies the narrower contribution and the missing evidence
-in our workflow. We supplied source context and allowed the model to propose
-directives, then checked the result by rerunning Eva. But we did not feed the
-observed no-change result back to the model, optimize choices over a corpus, or
-train a policy on examples labeled by Eva. The paired experiment therefore
-tests whether extra text improves one-shot action selection; it does not test
-the broader adaptive strategies that produced gains in the work above. The
-zero changed diagnostic sets are a reason to stop this prompt-only variant,
-not a refutation of feedback-driven or data-trained precision selection.
+CEGAR repeatedly refines an abstraction when a counterexample is shown to be
+spurious~\cite{clarke2000cegar}. Our workflow does not implement CEGAR because
+Eva alarms are not necessarily counterexamples and the model receives neither
+a concrete trace nor feasibility results or rerun feedback.
 
-The workflow also takes inspiration from counterexample-guided abstraction
-refinement (CEGAR)~\cite{clarke2000cegar}, which iteratively refines an
-abstraction in response to a spurious counterexample. The analogy is limited:
-Eva warnings are not necessarily counterexamples, and the agent receives
-neither a concrete failing trace nor a feasibility check. It selects from
-existing Eva precision controls, and Eva's rerun is the only evidence that an
-alarm changed. As the results show, this feedback step is necessary to avoid
-treating a persuasive explanation as proof, but the single-round follow-up
-does not implement a full counterexample-guided loop.
+\section{Threats to Validity}
+\textbf{Construct validity.} Runtime alarm counts measure unresolved analysis
+obligations, not defects or false-positive rates. We do not independently
+classify the alarms, and we have no known-bug corpus or other reference for
+determining whether they are feasible. Resolving an alarm would therefore not
+by itself show improved bug detection. Comparing alarm sets also does not
+reveal changes in Eva's internal states. Our positive control resolves one
+unknown logical assertion on a constructed fixture through the directive
+validation and rerun pipeline. It does not show that an available directive
+resolves a runtime alarm on one of the study targets.
 
-Recent work connects language models with abstract interpretation. ABSINT-AI
-is the closest broad precedent: it uses an LLM to choose adaptive,
-per-object heap abstractions during JavaScript analysis, with a bounded
-interface that preserves soundness. Its evaluation reports up to 34\% fewer
-false positives than fixed heap abstractions, and agentic interaction
-outperforms non-agentic LLM predictions by 25\%~\cite{absintai2025}. LLMAAM
-also places the LLM inside the analysis process, where it chooses abstract
-addresses that control precision in a sound higher-order control-flow
-analysis~\cite{llmaam2025}. These are genuine examples of LLMs influencing
-abstract-interpretation precision, but their decisions are part of an adaptive
-analysis interface, rather than warning-local recommendations to add an Eva
-directive and rerun. \emph{Specify What?} uses symbolic analysis, including
-Eva reports, to guide LLM synthesis of ACSL specifications~\cite{specify2024};
-it uses Eva as evidence for a different output task, not to select local Eva
-precision directives. This paper evaluates a narrower workflow in which an
-LLM selects validated local Eva directives and the analyzer determines
-whether its warnings change. It does not synthesize specifications, modify
-source code, or classify alarms from a benchmark with known ground truth. The
-paired prompt result contributes a small negative finding: adding local code
-text did not improve this specific action-selection workflow.
+\textbf{Internal validity.} We run default Eva once per target and each prompt
+setting once, so we cannot estimate variation between runs. The API
+configuration does not fix the model's temperature, and responses may vary
+even with identical prompts. Both settings share the default results and Eva
+limits. Selecting at most six diagnostics in stable source order favors those
+appearing earlier and leaves most alarms without a decision. Invalid responses
+further limit the number of directives tested. Because directives are applied
+in batches, we cannot isolate their individual effects or interactions. The
+paired experiment uses default Eva as its only symbolic baseline. Precision 5
+and 11 appear only in the pilot, where most analyses timed out under the
+60-second limit. We cannot compare the LLM workflow with those settings under
+the paired experiment's 300-second limit.
 
-\section{Limitations}
-\textbf{Construct validity.} Runtime alarm count is a proxy for unresolved
-analysis obligations, not a measured defect count or false-positive rate. No
-warning was independently triaged, and the study has no known-bug corpus or
-oracle to determine whether any warning is feasible. An alarm reduction would
-not alone show improved bug detection; in this follow-up no alarms were
-removed.
+\textbf{External validity.} The targets come from three projects in one
+case-study collection, and 24 of the 28 evaluated targets are mini-gmp test
+drivers. They may share code and do not cover every library function or
+calling context. Their prepared contracts, stubs, and allocation assumptions
+affect the analysis. For mini-gmp, contracts also model selected full-GMP
+operations. The model may have encountered the sources or harnesses during
+training. Our findings may not extend to other programs, models, prompts,
+action sets, or decision budgets. The code excerpt may omit relevant
+declarations, callers, earlier state updates, or macro definitions.
 
-\textbf{Internal validity.} Each target has one baseline and one trajectory
-per prompt arm. There is no estimate of run-to-run variation, and the model's
-temperature is not fixed by the API configuration. Stable source ordering and
-the six-warning cap can favor early warnings and leave many alarms untouched.
-The shared baseline and identical configuration make prompt context the main
-planned difference between arms, but API responses may vary. The high invalid
-response rate also means the observed behavior belongs to the model, provider,
-prompt, validator, and action menu together.
-
-\textbf{External validity.} The 29 targets cover three prepared official
-projects, not every function or possible library context. The sources and
-harnesses may have appeared in model training. mini-gmp uses modeled GMP
-reference operations, and prepared allocation assumptions and contracts are
-part of the analysis model. The 41-line excerpt can omit callers, declarations,
-prior state updates, and macro expansion. A full function or AST might expose
-more structure, but the present results do not show that more context alone
-would improve decisions. An AST could make syntax explicit while still
-omitting the abstract values and path relations that Eva actually computed.
-
-\textbf{Resource constraints.} The deadline experiment uses a five-minute
-wall cap and a per-process 2 GiB virtual address-space cap; mini-gmp reuse
-times out. The unbounded precision-0/5/11 matrix was stopped before completion
-because some analyses took hours. The 2 GiB setting is a runner budget, not an
-Eva limit or a measurement of physical RAM. The earlier pilot used a shorter
-60-second cutoff. These choices shape which outcomes were measurable and
-should accompany any interpretation.
+\textbf{Resource limits.} Each Eva analysis has a 300-second wall-time limit
+and a 2,048 MiB per-process virtual address-space limit. The latter is a limit
+set by our runner, not an inherent Eva limit or a measure of physical memory
+use. The default mini-gmp reuse analysis times out and is excluded. Different
+limits could affect which analyses complete.
 
 \section{Conclusion}
-We compared a conditions-only LLM prompt with one that also supplies a bounded
-enclosing control-flow block, using shared default Eva baselines across 29
-official harness targets. Twenty-eight targets had completed baselines. In
-both prompt arms, all 28 final analyses completed, yet none of the baseline
-diagnostics were resolved and no new diagnostics appeared. The added code
-context increased token use and did not improve alarm outcomes. The tested
-workflow therefore provides no measured benefit over default Eva, and the
-code-block prompt provides no measured benefit over conditions alone. This is
-a negative result about the current constrained method, not a general result
-about LLM-assisted analysis.
+We tested whether an LLM could select local Eva precision directives from
+alarm context, and whether adding code from the enclosing control statement
+improved the results. Across 28 completed targets, neither prompt setting
+resolved a baseline runtime alarm or introduced a new one in a single round
+with at most six diagnostic decisions per target. The 27 decisions directed at
+logical properties also left their diagnostics unchanged. Only 136 of the 3,151
+summed baseline runtime alarm occurrences could receive a model decision.
+Between 36.8\% and 44.8\% of decisions failed validation, further reducing the
+number of directives tested. The
+code-block setting used 9.2\% more tokens without improving these outcomes.
+An earlier multi-round pilot with a different model did resolve some alarms,
+while the manual control showed that the pipeline could resolve a constructed
+logical property. The paired result therefore characterizes this constrained
+workflow, not the broader potential of LLMs for Eva refinement. A next step is
+to establish whether the available directives can resolve runtime alarms in
+the study targets.
 
 \section*{AI Usage Statement}
-AI assistance was used for literature discovery, workflow and prompt design,
-implementation, experiment execution, data processing, visualization, and
-writing. The student selected the project direction and upstream software
-projects, requested the comparison between conditions-only and code-block
-prompts, reviewed the pilot's limitations, and prioritized a submission-time
-scope. All reported outcomes are derived from the saved Eva and model-run
-records.
+We used Codex and Claude throughout this project. AI helped find literature and
+check source claims and citation details, design the prompts and refinement
+workflow, implement and debug the runner and positive control, process the
+records, prepare tables, and draft and revise every
+section of the report. AI also helped check the report against the course
+handout and remove repetition.
+
+We set the research direction and made the substantive decisions. We chose
+Frama-C/Eva as the baseline and selected jsmn, mini-gmp, and libmodbus. We
+directed the move from one pilot harness per project to 29 harness targets
+(28 completed), defined the comparison of the two prompt settings, set the
+resource limits including the 300-second Eva limit, and
+decided which experiments and findings to report, including the null result.
+We challenged the initial pilot interpretation, requested checks of alarm
+matching and reached-statement coverage, and reviewed the analysis and report
+claims. After reviewing the initial experiment, we directed
+its revision into the paired comparison described in Section~3.
 
 \section*{Artifact Availability}
-The experiment configuration, runner, prompts, summarizer, processed
-target-level results, aggregate table, and figure accompany the report in the
-public project repository at
-\url{https://github.com/CaptainLazarus/EvaAgent}. The raw API credentials are
-not included. Raw run logs and model transcripts are generated locally and
-excluded from Git; the script records them alongside each run. Reproduction
-instructions and the exact source revision are in the root
-\texttt{README.md} and frozen configuration.
+The \href{https://github.com/CaptainLazarus/EvaAgent}{project repository}
+provides the configuration, code, results, and reproduction instructions. Raw
+logs and model transcripts are generated locally and excluded from Git.
 
-% Main text including figures and AI disclosure: 6--10 pages.
+% Main text including the AI disclosure: 6--10 pages.
 % References: at most one additional page. Check the compiled PDF manually.
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}

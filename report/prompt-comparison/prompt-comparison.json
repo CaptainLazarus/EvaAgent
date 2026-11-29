@@ -52,6 +52,27 @@
       }
     }
   },
+  "paired_choice_comparison": {
+    "paired_calls": 163,
+    "same_warning_target": 163,
+    "both_responses_valid": 62,
+    "same_valid_action": 14,
+    "different_valid_action": 48,
+    "status_pairs": {
+      "error|error": 32,
+      "error|valid": 41,
+      "valid|error": 28,
+      "valid|valid": 62
+    }
+  },
+  "positive_control": {
+    "baseline_unknown_assertions": 1,
+    "refined_valid_assertions": 1,
+    "resolved_diagnostics": 1,
+    "new_diagnostics": 0,
+    "runtime_alarms_before": 0,
+    "runtime_alarms_after": 0
+  },
   "project_totals": [
     {
       "project": "jsmn",

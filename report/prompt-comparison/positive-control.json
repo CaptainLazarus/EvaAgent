@@ -1,0 +1,60 @@
+{
+  "purpose": "Manual positive control of the directive-validation and Eva-rerun pipeline. No LLM decision was used.",
+  "frama_c_version": "33.0 (Arsenic)",
+  "fixture": "experiment/subjects/positive_control.c",
+  "target": {
+    "file": "positive_control.c",
+    "line": 7,
+    "message": "assertion got status unknown.",
+    "kind": "logical_property"
+  },
+  "candidate": {
+    "id": "C01",
+    "kind": "if",
+    "start_line": 6,
+    "end_line": 6,
+    "condition": "i == 0",
+    "identifiers": [
+      "i"
+    ],
+    "integer_constants": [
+      0
+    ]
+  },
+  "action": {
+    "diagnosis": "The branch assigns j to the same value as i in each case.",
+    "action": "split_cases",
+    "expected_effect": "Keeping the two if cases separate should prove i equals j.",
+    "candidate_id": "C01"
+  },
+  "directive": "/*@ split \\cases; */",
+  "annotation_parse_valid": true,
+  "baseline": {
+    "status": "completed",
+    "alarms": 0,
+    "assertions": {
+      "valid": 0,
+      "unknown": 1,
+      "invalid": 0,
+      "total": 1
+    }
+  },
+  "refined": {
+    "status": "completed",
+    "alarms": 0,
+    "assertions": {
+      "valid": 1,
+      "unknown": 0,
+      "invalid": 0,
+      "total": 1
+    }
+  },
+  "diagnostics_resolved": [
+    [
+      "positive_control.c",
+      7,
+      "assertion got status unknown."
+    ]
+  ],
+  "diagnostics_new": []
+}

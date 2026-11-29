@@ -16,6 +16,8 @@ The repository is organized around the submission workflow:
 - `archive/`: earlier exploratory evidence and unselected candidate material;
 - `codebases/README.md`: the upstream repository and revision manifest.
 
+Agent setup and reproduction instructions are in [`AGENTS.md`](AGENTS.md).
+
 The study uses **jsmn, mini-gmp, and libmodbus** from the official Frama-C case
 studies. It covers 29 official harness targets: two jsmn targets, 25 mini-gmp
 operation-test drivers, and two libmodbus targets. These are harness entry
@@ -42,10 +44,16 @@ Requirements: Python 3, Git, `uv`, network access, and `soclaas.env` containing
 to overwrite existing output directories.
 
 Raw evidence is saved under `results/official-three-deadline-v1/` and
-`results/official-three-deadline-conditions-only-v1/`. Processed target-level
-CSV/JSON, the aggregate table, and figures are written to
-`report/prompt-comparison/`. Compile the manuscript from `report/` with
-Tectonic:
+`results/official-three-deadline-conditions-only-v1/`. These run directories
+are ignored by Git. The processed target-level CSV/JSON, summary tables, and
+positive-control record are tracked under `report/prompt-comparison/`. After
+the baseline setup, reproduce the manual positive control separately with:
+
+```bash
+python3 experiment/positive_control.py
+```
+
+Compile the manuscript from `report/` with Tectonic:
 
 ```bash
 tectonic --keep-logs --keep-intermediates --color never main.tex
@@ -53,10 +61,11 @@ tectonic --keep-logs --keep-intermediates --color never main.tex
 
 The compiled submission paper is `report/main.pdf`.
 
-Earlier pilot and interrupted high-precision matrix runs are grouped under
-local ignored `results/archive/`. They are exploratory and are not used to
-support the submission paper's conclusions; a fresh clone contains only the
-reproducible paired-study configuration and processed results.
+Earlier pilot and interrupted high-precision runs are grouped under local,
+ignored `results/archive/`. They are exploratory and do not support the
+paper's conclusions. A fresh clone contains the paired-study configuration
+and processed summaries. Re-running the model calls requires the API settings
+described above, and model responses may vary between runs.
 
 For an agent, the task can be stated as: “From the repository root, run
 `./scripts/run-deadline-study.sh`, preserve the saved evidence, and report

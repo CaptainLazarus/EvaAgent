@@ -1,15 +1,25 @@
 # Submission report
 
-The manuscript reports the deadline prompt-comparison study, not the earlier
-three-harness pilot or the incomplete high-precision matrix. The paired study
-uses the same default baseline for both prompt arms and covers 28 completed
-harness targets across jsmn, mini-gmp, and libmodbus; mini-gmp reuse timed out
-at 300 seconds and is excluded from the paired alarm comparison.
+The manuscript reports the paired prompt-comparison experiment, not the
+earlier three-harness pilot or incomplete high-precision runs. Both prompt
+settings use the same default baseline and cover 28 completed harness targets
+across jsmn, mini-gmp, and libmodbus. The mini-gmp reuse analysis timed out at
+300 seconds and is excluded from the paired comparison.
 
 ## Generated evidence
 
-`prompt-comparison/` contains the target-level CSV and JSON summary, the LaTeX
-table, and PDF/PNG/SVG outcome figures. Regenerate them with:
+`prompt-comparison/` contains the processed target-level CSV and JSON summary,
+LaTeX tables, and positive-control record. Raw result directories are ignored
+by Git. From a fresh clone, generate the experiment records and tables by
+running the study script from the repository root:
+
+```bash
+./scripts/run-deadline-study.sh
+```
+
+The script requires the model API settings described in the root README and
+preserves raw result directories locally for the audit trail. If both raw
+result directories already exist, regenerate the processed summary with:
 
 ```bash
 .venv-study/bin/python experiment/summarize_prompt_comparison.py \
@@ -19,9 +29,8 @@ table, and PDF/PNG/SVG outcome figures. Regenerate them with:
   --output report/prompt-comparison
 ```
 
-The raw result directories are ignored by Git; preserve them locally for the
-audit trail. `experiment/README.md` describes the limits and reproduction
-commands.
+The manually selected positive control can be rerun after Frama-C setup with
+`python3 experiment/positive_control.py`.
 
 ## Compile the manuscript
 
@@ -32,5 +41,4 @@ tectonic --keep-logs --keep-intermediates --color never main.tex
 ```
 
 Tectonic 0.17.0 is required. The author name, student identifier, and AI-use
-disclosure are included in `main.tex`. The compiled submission version is
-`main.pdf`.
+disclosure are included in `main.tex`. The compiled report is `main.pdf`.

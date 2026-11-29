@@ -6,9 +6,6 @@ from collections import Counter
 import csv
 import json
 from pathlib import Path
-import statistics
-
-import matplotlib.pyplot as plt
 
 
 def load_arm(root: Path, name: str) -> dict:
@@ -47,12 +44,30 @@ def load_arm(root: Path, name: str) -> dict:
     }
 
 
+def load_decisions(root: Path, name: str) -> list[dict]:
+    path = root / name / "summary.json"
+    if not path.exists():
+        return []
+    trajectory = next(iter(json.loads(path.read_text()).get("llm", [])), {})
+    return [decision for round_data in trajectory.get("rounds", [])
+            for decision in round_data.get("decisions", [])]
+
+
+def action_signature(decision: dict) -> tuple:
+    action = decision.get("action") or {}
+    return tuple((key, action.get(key)) for key in
+                 ("action", "candidate_id", "expression", "amount", "variable", "threshold"))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--code-block", type=Path, required=True)
     parser.add_argument("--conditions-only", type=Path, required=True)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--positive-control", type=Path,
+                        default=Path(__file__).resolve().parents[1] /
+                        "report/prompt-comparison/positive-control.json")
     args = parser.parse_args()
     config = json.loads(args.config.read_text())
     rows = []
@@ -97,6 +112,34 @@ def main() -> None:
                                        for row in rows), Counter())),
         }
 
+    paired_calls = []
+    status_pairs = Counter()
+    for name in config["subjects"]:
+        block_decisions = load_decisions(args.code_block, name)
+        condition_decisions = load_decisions(args.conditions_only, name)
+        for block, conditions in zip(block_decisions, condition_decisions):
+            block_target = block.get("target") or {}
+            conditions_target = conditions.get("target") or {}
+            same_target = tuple(block_target.get(key) for key in ("file", "line", "message")) == \
+                          tuple(conditions_target.get(key) for key in ("file", "line", "message"))
+            same_valid_action = (block.get("status") == conditions.get("status") == "valid"
+                                 and action_signature(block) == action_signature(conditions))
+            status_pairs[(block.get("status"), conditions.get("status"))] += 1
+            paired_calls.append({"same_target": same_target,
+                                 "both_valid": block.get("status") == conditions.get("status") == "valid",
+                                 "same_action": same_valid_action})
+    both_valid = [call for call in paired_calls if call["both_valid"]]
+    paired_choice_comparison = {
+        "paired_calls": len(paired_calls),
+        "same_warning_target": sum(call["same_target"] for call in paired_calls),
+        "both_responses_valid": len(both_valid),
+        "same_valid_action": sum(call["same_action"] for call in both_valid),
+        "different_valid_action": sum(not call["same_action"] for call in both_valid),
+        "status_pairs": {f"{left}|{right}": count
+                         for (left, right), count in sorted(status_pairs.items())},
+    }
+    positive = json.loads(args.positive_control.read_text())
+
     project_rows = []
     for project in ("jsmn", "mini-gmp", "libmodbus"):
         subset = [row for row in paired if row["project"] == project]
@@ -114,6 +157,15 @@ def main() -> None:
         "paired_completed_targets": len(paired),
         "unpaired_targets": [row["target"] for row in rows if row not in paired],
         "paired_outcomes": outcome_counts,
+        "paired_choice_comparison": paired_choice_comparison,
+        "positive_control": {
+            "baseline_unknown_assertions": positive["baseline"]["assertions"]["unknown"],
+            "refined_valid_assertions": positive["refined"]["assertions"]["valid"],
+            "resolved_diagnostics": len(positive["diagnostics_resolved"]),
+            "new_diagnostics": len(positive["diagnostics_new"]),
+            "runtime_alarms_before": positive["baseline"]["alarms"],
+            "runtime_alarms_after": positive["refined"]["alarms"],
+        },
         "project_totals": project_rows,
         "paired_alarm_set_equal_to_baseline": {
             "code_block": all(row["block_resolved"] == 0 and row["block_new"] == 0
@@ -138,45 +190,39 @@ def main() -> None:
                      f"{totals['conditions_alarms_sum']} & {totals['code_block_alarms_sum']} \\\\\n")
         stream.write("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
 
+    with (args.output / "prompt-decision-table.tex").open("w") as stream:
+        stream.write("\\begin{table}[t]\n\\centering\\small\n")
+        stream.write("\\caption{Exhaustive, non-overlapping outcomes for all model calls in each prompt setting.}\n")
+        stream.write("\\label{tab:decision-outcomes}\n\\begin{tabular}{p{0.62\\columnwidth}rr}\n\\toprule\n")
+        stream.write("Outcome & Conditions only & Code block \\\\\n\\midrule\n")
+        categories = (
+            ("Failed response or action validation", "invalid_decisions"),
+            ("Rejected by Eva annotation parser", "parser_rejections"),
+            ("Duplicate directive", "duplicate_directives"),
+            ("Unique directive applied", "applied_directives"),
+        )
+        for label, key in categories:
+            stream.write(f"{label} & {outcome_counts['conditions'][key]} & "
+                         f"{outcome_counts['block'][key]} \\\\\n")
+        stream.write(f"Stop & {outcome_counts['conditions']['action_counts'].get('stop', 0)} & "
+                     f"{outcome_counts['block']['action_counts'].get('stop', 0)} \\\\\n")
+        stream.write(f"Total calls & {outcome_counts['conditions']['calls']} & "
+                     f"{outcome_counts['block']['calls']} \\\\\n")
+        stream.write("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+
     with (args.output / "prompt-action-table.tex").open("w") as stream:
         stream.write("\\begin{table*}[t]\n\\centering\\small\n")
-        stream.write("\\caption{Validated action choices and invalid model responses across 163 calls per prompt arm.}\n")
-        stream.write("\\label{tab:actions}\n\\begin{tabular}{lrrrrrrr}\n\\toprule\n")
-        stream.write("Prompt & Split & Dynamic & Cases & Unroll & Widen & Stop & Invalid \\\\\n\\midrule\n")
+        stream.write("\\caption{Action choices among valid responses. Counts include duplicate directives and proposals rejected by Eva's annotation parser.}\n")
+        stream.write("\\label{tab:actions}\n\\begin{tabular}{lrrrrrr}\n\\toprule\n")
+        stream.write("Prompt & Split & Dynamic & Cases & Unroll & Widen & Stop \\\\\n\\midrule\n")
         for arm, label in (("conditions", "Conditions only"), ("block", "Code block")):
             counts = outcome_counts[arm]["action_counts"]
-            stream.write(f"{label} & {counts.get('split', 0)} & {counts.get('dynamic_split', 0)} & "
-                         f"{counts.get('split_cases', 0)} & {counts.get('loop_unroll', 0)} & "
-                         f"{counts.get('widen_hint', 0)} & {counts.get('stop', 0)} & "
-                         f"{counts.get('invalid', 0)} \\\\\n")
+            stream.write(f"{label} & {counts.get('split', 0)} & "
+                         f"{counts.get('dynamic_split', 0)} & "
+                         f"{counts.get('split_cases', 0)} & "
+                         f"{counts.get('loop_unroll', 0)} & "
+                         f"{counts.get('widen_hint', 0)} & {counts.get('stop', 0)} \\\\\n")
         stream.write("\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
-
-    labels = ["Conditions only", "Code block"]
-    improved = [outcome_counts["conditions"]["improved_targets"],
-                outcome_counts["block"]["improved_targets"]]
-    unchanged = [outcome_counts["conditions"]["unchanged_targets"],
-                 outcome_counts["block"]["unchanged_targets"]]
-    worse = [outcome_counts["conditions"]["worse_targets"],
-             outcome_counts["block"]["worse_targets"]]
-    fig, ax = plt.subplots(figsize=(5.5, 2.6))
-    left = [0, 0]
-    for values, label, color in ((improved, "Fewer alarms", "#2b8cbe"),
-                                 (unchanged, "No change", "#a6bddb"),
-                                 (worse, "More alarms", "#e34a33")):
-        ax.barh(labels, values, left=left, label=label, color=color)
-        left = [a + b for a, b in zip(left, values)]
-    ax.set_xlabel("Completed targets (n=28)")
-    ax.set_xlim(0, max(1, len(paired)))
-    ax.legend(ncol=3, loc="lower center", bbox_to_anchor=(0.5, -0.55), frameon=False)
-    ax.spines[["top", "right", "left"]].set_visible(False)
-    ax.tick_params(axis="y", length=0)
-    fig.tight_layout()
-    for suffix in ("pdf", "png", "svg"):
-        fig.savefig(args.output / f"prompt-context-outcomes.{suffix}",
-                    bbox_inches="tight", dpi=200)
-    plt.close(fig)
-    svg_path = args.output / "prompt-context-outcomes.svg"
-    svg_path.write_text("\n".join(line.rstrip() for line in svg_path.read_text().splitlines()) + "\n")
 
     print(json.dumps(report, indent=2))
 

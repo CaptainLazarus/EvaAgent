@@ -24,11 +24,10 @@ contains the other 28 targets. The results show zero resolved and zero new
 diagnostics in both arms. They support only a bounded negative result for this
 model, prompt design and call budget.
 
-The former three-repetition, precision-0/5/11 full matrix is retained in
-`study-comprehensive.json` and the local, ignored
+The former three-repetition, precision-0/5/11 matrix is retained in
+`study-comprehensive.json` and local, ignored
 `results/archive/official-three-comprehensive-v1/`. It was stopped before
-completion for the submission deadline and must not be described as a completed
-study.
+completion and is not a completed study.
 
 The original pilot uses one selected harness per library and remains in
 `study.json`. The expanded matrix uses every official jsmn and libmodbus Eva
@@ -98,7 +97,7 @@ mini-gmp operation-test drivers. The union of these harnesses gives broad
 behavioral coverage, but cannot exercise unreachable functions or every possible
 library context. mini-gmp uses modeled full-GMP reference operations. The
 official assumptions and existing precision annotations limit generalization.
-The deadline comparison uses one model, three projects, one trajectory per
+The paired comparison uses one model, three projects, one trajectory per
 target and one refinement round. It supports a bounded case study, not a
 universal conclusion about LLMs.
 
